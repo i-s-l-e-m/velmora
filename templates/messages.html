@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الرسائل - VELMORA</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/mobile-fixes.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .messages-container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+            min-height: 60vh;
+        }
+        
+        .coming-soon {
+            text-align: center;
+            padding: 5rem 2rem;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 25px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
+        }
+        
+        .coming-soon i {
+            font-size: 6rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 2rem;
+        }
+        
+        .coming-soon h1 {
+            font-size: 2.5rem;
+            font-weight: 900;
+            color: #2d3748;
+            margin-bottom: 1rem;
+        }
+        
+        .coming-soon p {
+            font-size: 1.2rem;
+            color: #718096;
+            margin-bottom: 2rem;
+        }
+        
+        .btn-back {
+            display: inline-block;
+            padding: 1rem 2.5rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 50px;
+            font-weight: 800;
+            transition: all 0.4s ease;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn-back:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(102, 126, 234, 0.5);
+        }
+        /* ===== صفحة المحادثات الجديدة ===== */
+        .conv-wrapper {
+            background: rgba(255,255,255,0.95);
+            border-radius: 25px;
+            padding: 1.5rem;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+        }
+        .conv-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        .conv-header h1 {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 1.6rem;
+            margin: 0;
+        }
+        .conv-live-dot {
+            width: 10px; height: 10px;
+            background: #48bb78;
+            border-radius: 50%;
+            box-shadow: 0 0 0 3px rgba(72,187,120,0.25);
+            animation: livePulse 2s infinite;
+        }
+        @keyframes livePulse {
+            0%, 100% { box-shadow: 0 0 0 3px rgba(72,187,120,0.25); }
+            50% { box-shadow: 0 0 0 6px rgba(72,187,120,0.1); }
+        }
+        .conv-list { display: grid; gap: 0.8rem; }
+        .conv-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1.2rem;
+            background: #f7fafc;
+            border-radius: 16px;
+            text-decoration: none;
+            color: inherit;
+            transition: all 0.25s;
+            border: 2px solid transparent;
+            position: relative;
+            animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .conv-item:hover { background: #eef2ff; border-color: #667eea; transform: translateX(-3px); }
+        .conv-item.has-unread { background: #fff8f8; border-color: rgba(229,62,62,0.3); }
+        .conv-avatar {
+            width: 55px; height: 55px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex; align-items: center; justify-content: center;
+            color: white; font-size: 1.4rem; font-weight: 800;
+            flex-shrink: 0;
+            position: relative;
+        }
+        .conv-info { flex: 1; min-width: 0; }
+        .conv-name { font-weight: 800; font-size: 1rem; margin-bottom: 3px; color: #2d3748; }
+        .conv-product { color: #718096; font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .conv-last-msg { color: #a0aec0; font-size: 0.82rem; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .conv-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+        .conv-time { color: #a0aec0; font-size: 0.8rem; white-space: nowrap; }
+        .conv-unread-badge {
+            background: #e53e3e;
+            color: white;
+            border-radius: 50%;
+            min-width: 26px; height: 26px;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 800; font-size: 0.82rem;
+            animation: badgePop 0.3s cubic-bezier(0.34,1.56,0.64,1);
+        }
+        @keyframes badgePop { from { transform: scale(0); } to { transform: scale(1); } }
+        .conv-loading {
+            text-align: center;
+            padding: 3rem;
+            color: #a0aec0;
+            font-size: 2rem;
+        }
+        .no-convs {
+            text-align: center;
+            padding: 4rem 2rem;
+        }
+        .no-convs i { font-size: 4rem; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 1rem; display: block; }
+        .no-convs h2 { color: #2d3748; margin-bottom: 0.5rem; }
+        .no-convs p { color: #718096; margin-bottom: 1.5rem; }
+
+    </style>
+</head>
+<body>
+    <!-- شريط التنقل -->
+    <nav class="navbar">
+        <div class="container">
+            <a href="/" class="nav-brand">
+                <i class="fas fa-store"></i>
+                <span>VELMORA</span>
+            </a>
+            
+            <div class="nav-links">
+                <a href="/"><i class="fas fa-home"></i> الرئيسية</a>
+                {% if current_user %}
+                <a href="/profile"><i class="fas fa-user"></i> {{ current_user.username }}</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <div class="messages-container">
+        <div class="conv-wrapper" id="convWrapper">
+            <div class="conv-header">
+                <h1><i class="fas fa-envelope"></i> محادثاتي</h1>
+                <div class="conv-live-dot" id="liveDot" title="يتحدث تلقائياً"></div>
+            </div>
+            <div class="conv-list" id="convList">
+                <!-- تُحمَّل ديناميكياً -->
+                <div class="conv-loading" id="convLoading">
+                    <i class="fas fa-spinner fa-spin"></i>
+                </div>
+            </div>
+            <div class="no-convs" id="noConvs" style="display:none;">
+                <i class="fas fa-envelope"></i>
+                <h2>لا توجد محادثات بعد</h2>
+                <p>عندما تراسل بائعاً، ستظهر محادثاتك هنا</p>
+                <a href="/" class="btn-back"><i class="fas fa-arrow-right"></i> تصفح المنتجات</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- الفوتر -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-bottom">
+                <p>&copy; 2024 VELMORA. جميع الحقوق محفوظة.</p>
+            </div>
+        </div>
+    </footer>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+
+    <script>
+    (function() {
+        let lastConvData = null;
+        let pollTimer = null;
+
+        function renderConversations(conversations) {
+            const list = document.getElementById('convList');
+            const loading = document.getElementById('convLoading');
+            const noConvs = document.getElementById('noConvs');
+
+            loading.style.display = 'none';
+
+            if (!conversations || conversations.length === 0) {
+                list.style.display = 'none';
+                noConvs.style.display = 'block';
+                return;
+            }
+
+            noConvs.style.display = 'none';
+            list.style.display = 'grid';
+
+            // Check if data changed
+            const newData = JSON.stringify(conversations);
+            if (newData === lastConvData) return;
+            lastConvData = newData;
+
+            list.innerHTML = '';
+            conversations.forEach(conv => {
+                const hasUnread = conv.unread_count > 0;
+                const item = document.createElement('a');
+                item.href = `/chat/${conv.product_id}/${conv.other_user_id}`;
+                item.className = 'conv-item' + (hasUnread ? ' has-unread' : '');
+                item.innerHTML = `
+                    <div class="conv-avatar">${conv.other_user_initial}</div>
+                    <div class="conv-info">
+                        <div class="conv-name">${conv.other_user_name}</div>
+                        <div class="conv-product"><i class="fas fa-tag" style="font-size:0.75rem;color:#667eea;"></i> ${conv.product_title}...</div>
+                        ${conv.last_message ? `<div class="conv-last-msg"><i class="fas fa-comment" style="font-size:0.75rem;"></i> ${conv.last_message.substring(0,45)}${conv.last_message.length > 45 ? '...' : ''}</div>` : ''}
+                    </div>
+                    <div class="conv-meta">
+                        <span class="conv-time"><i class="fas fa-clock" style="font-size:0.7rem;"></i> ${conv.last_message_time}</span>
+                        ${hasUnread ? `<span class="conv-unread-badge">${conv.unread_count > 99 ? '99+' : conv.unread_count}</span>` : ''}
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function fetchConversations(forceRefresh) {
+            if (forceRefresh) lastConvData = null; // إعادة تعيين الـ cache
+            fetch('/api/conversations', { credentials: 'same-origin' })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.logged_in === false) return;
+                    renderConversations(data.conversations);
+                })
+                .catch(() => {});
+        }
+
+        function startPolling() {
+            fetchConversations(true); // أول تحميل دائماً بدون cache
+            pollTimer = setInterval(() => fetchConversations(false), 5000);
+        }
+
+        function stopPolling() {
+            if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+        }
+
+        document.addEventListener('DOMContentLoaded', startPolling);
+
+        // عند العودة للصفحة (من الدردشة مثلاً) — تحديث فوري بدون cache
+        document.addEventListener('visibilitychange', function() {
+            if (document.hidden) {
+                stopPolling();
+            } else {
+                stopPolling();
+                fetchConversations(true); // تحديث فوري عند العودة
+                pollTimer = setInterval(() => fetchConversations(false), 5000);
+            }
+        });
+        
+        // كذلك عند pageshow (Back/Forward cache في المتصفح)
+        window.addEventListener('pageshow', function(e) {
+            stopPolling();
+            fetchConversations(true);
+            pollTimer = setInterval(() => fetchConversations(false), 5000);
+        });
+    })();
+    </script>
+
+</body>
+</html>

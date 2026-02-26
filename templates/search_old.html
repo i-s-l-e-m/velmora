@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نتائج البحث - VELMORA</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/mobile-fixes.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- شريط التنقل -->
+    <nav class="navbar">
+        <div class="container">
+            <a href="/" class="nav-brand">
+                <i class="fas fa-store"></i>
+                <span>VELMORA</span>
+            </a>
+            
+            <div class="nav-search">
+                <form action="/search" method="GET">
+                    <input type="text" name="q" placeholder="ابحث عن أي شيء..." value="{{ query }}">
+                    <button type="submit"><i class="fas fa-search"></i></button>
+                </form>
+            </div>
+            
+            <div class="nav-links">
+                <a href="/"><i class="fas fa-home"></i> الرئيسية</a>
+                {% if current_user %}
+                <a href="/add-product"><i class="fas fa-plus-circle"></i> إضافة إعلان</a>
+                <a href="/profile"><i class="fas fa-user"></i> {{ current_user.username }}</a>
+                {% else %}
+                <a href="/login"><i class="fas fa-user"></i> تسجيل الدخول</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <!-- نتائج البحث -->
+    <section class="products-section">
+        <div class="container">
+            {% if query %}
+            <h2>نتائج البحث عن "{{ query }}"</h2>
+            <p style="color: #718096; margin-bottom: 2rem;">تم العثور على {{ products|length }} نتيجة</p>
+            {% else %}
+            <h2>البحث</h2>
+            <p style="color: #718096; margin-bottom: 2rem;">أدخل كلمة البحث أعلاه</p>
+            {% endif %}
+            
+            {% if products %}
+            <div class="products-grid">
+                {% for product in products %}
+                <div class="product-card">
+                    <div class="product-image">
+                        <img src="{{ url_for('static', filename='uploads/' + product.get_first_image()) }}" 
+                             alt="{{ product.title }}"
+                             onerror="this.src='{{ url_for('static', filename='images/no-image.png') }}'">
+                        <span class="product-status {{ product.status }}">{{ product.status }}</span>
+                    </div>
+                    
+                    <div class="product-info">
+                        <h3>{{ product.title }}</h3>
+                        <p class="product-description">{{ product.description[:100] }}...</p>
+                        
+                        <div class="product-details">
+                            <span class="price">{{ "{:,.0f}".format(product.price) }} دج</span>
+                            <span class="condition">{{ product.condition }}</span>
+                        </div>
+                        
+                        <div class="product-footer">
+                            <span class="location"><i class="fas fa-map-marker-alt"></i> {{ product.location }}</span>
+                            <span class="time"><i class="fas fa-clock"></i> منذ {{ product.created_at.strftime('%d/%m') }}</span>
+                        </div>
+                        
+                        <a href="/product/{{ product.id }}" class="btn-view">عرض التفاصيل</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% elif query %}
+            <div class="no-products">
+                <i class="fas fa-search"></i>
+                <p>لم يتم العثور على نتائج لـ "{{ query }}"</p>
+                <p style="font-size: 1rem; color: #a0aec0;">جرّب كلمات بحث أخرى</p>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- الفوتر -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-bottom">
+                <p>&copy; 2024 VELMORA. جميع الحقوق محفوظة.</p>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

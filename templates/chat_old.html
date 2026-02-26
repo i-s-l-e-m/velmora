@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محادثة مع {{ seller.username }} - VELMORA</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/mobile-fixes.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #f0f2f5;
+        }
+        
+        .chat-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            height: calc(100vh - 80px);
+            display: flex;
+            background: white;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        }
+        
+        /* قائمة المحادثات */
+        .conversations-sidebar {
+            width: 360px;
+            border-left: 1px solid #e4e6eb;
+            display: flex;
+            flex-direction: column;
+            background: white;
+        }
+        
+        .sidebar-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid #e4e6eb;
+        }
+        
+        .sidebar-header h2 {
+            margin: 0;
+            font-size: 1.5rem;
+            color: #2d3748;
+        }
+        
+        .conversations-list {
+            overflow-y: auto;
+            flex: 1;
+        }
+        
+        .conversation-item {
+            display: flex;
+            align-items: center;
+            padding: 1rem 1.5rem;
+            cursor: pointer;
+            transition: background 0.2s;
+            border-bottom: 1px solid #f0f2f5;
+        }
+        
+        .conversation-item:hover {
+            background: #f0f2f5;
+        }
+        
+        .conversation-item.active {
+            background: #e7f3ff;
+            border-right: 3px solid #667eea;
+        }
+        
+        .conversation-avatar {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-left: 1rem;
+            flex-shrink: 0;
+        }
+        
+        .conversation-info {
+            flex: 1;
+            min-width: 0;
+        }
+        
+        .conversation-name {
+            font-weight: 700;
+            color: #2d3748;
+            margin-bottom: 0.3rem;
+            font-size: 1rem;
+        }
+        
+        .conversation-last-message {
+            color: #65676b;
+            font-size: 0.9rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .conversation-time {
+            color: #65676b;
+            font-size: 0.85rem;
+        }
+        
+        .unread-badge {
+            background: #667eea;
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+        
+        /* منطقة المحادثة */
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: white;
+        }
+        
+        .chat-header {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid #e4e6eb;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: white;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        
+        .chat-header-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .chat-header-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+        }
+        
+        .chat-header-name {
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: #2d3748;
+        }
+        
+        .chat-header-status {
+            color: #65676b;
+            font-size: 0.85rem;
+        }
+        
+        .chat-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .chat-action-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: #f0f2f5;
+            color: #667eea;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        
+        .chat-action-btn:hover {
+            background: #e4e6eb;
+        }
+        
+        /* الرسائل */
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.5rem;
+            background: #f0f2f5;
+        }
+        
+        .message-group {
+            margin-bottom: 1rem;
+        }
+        
+        .message {
+            display: flex;
+            margin-bottom: 0.5rem;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .message.sent {
+            justify-content: flex-start;
+        }
+        
+        .message.received {
+            justify-content: flex-end;
+        }
+        
+        .message-bubble {
+            max-width: 60%;
+            padding: 0.75rem 1rem;
+            border-radius: 18px;
+            position: relative;
+            word-wrap: break-word;
+        }
+        
+        .message.sent .message-bubble {
+            background: #e4e6eb;
+            color: #2d3748;
+            border-bottom-right-radius: 4px;
+        }
+        
+        .message.received .message-bubble {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-left-radius: 4px;
+        }
+        
+        .message-time {
+            font-size: 0.75rem;
+            color: #65676b;
+            margin-top: 0.3rem;
+            text-align: center;
+        }
+        
+        .message.received .message-time {
+            text-align: left;
+        }
+        
+        .date-separator {
+            text-align: center;
+            margin: 1.5rem 0;
+        }
+        
+        .date-separator span {
+            background: #e4e6eb;
+            padding: 0.5rem 1rem;
+            border-radius: 12px;
+            color: #65676b;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        
+        .product-card-in-chat {
+            background: white;
+            border-radius: 12px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            display: flex;
+            gap: 1rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .product-image-small {
+            width: 80px;
+            height: 80px;
+            border-radius: 8px;
+            object-fit: cover;
+        }
+        
+        .product-info-small {
+            flex: 1;
+        }
+        
+        .product-title-small {
+            font-weight: 700;
+            color: #2d3748;
+            margin-bottom: 0.5rem;
+        }
+        
+        .product-price-small {
+            color: #667eea;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+        
+        /* منطقة الإدخال */
+        .message-input-area {
+            padding: 1rem 1.5rem;
+            background: white;
+            border-top: 1px solid #e4e6eb;
+        }
+        
+        .message-input-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: #f0f2f5;
+            border-radius: 24px;
+            padding: 0.5rem 1rem;
+        }
+        
+        .message-input {
+            flex: 1;
+            border: none;
+            background: transparent;
+            outline: none;
+            font-size: 1rem;
+            font-family: 'Cairo', sans-serif;
+            padding: 0.5rem;
+            resize: none;
+            max-height: 100px;
+        }
+        
+        .input-action-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: none;
+            background: transparent;
+            color: #667eea;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            font-size: 1.2rem;
+        }
+        
+        .input-action-btn:hover {
+            background: #e4e6eb;
+        }
+        
+        .send-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .send-button:hover {
+            transform: scale(1.1);
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+        }
+        
+        .typing-indicator {
+            display: flex;
+            gap: 0.3rem;
+            padding: 0.75rem 1rem;
+            background: #e4e6eb;
+            border-radius: 18px;
+            width: fit-content;
+        }
+        
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #65676b;
+            animation: typing 1.4s infinite;
+        }
+        
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+        
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+        
+        @keyframes typing {
+            0%, 60%, 100% {
+                opacity: 0.3;
+                transform: translateY(0);
+            }
+            30% {
+                opacity: 1;
+                transform: translateY(-10px);
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .conversations-sidebar {
+                display: none;
+            }
+            
+            .chat-container {
+                height: calc(100vh - 60px);
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- شريط التنقل -->
+    <nav class="navbar" style="position: sticky; top: 0; z-index: 100;">
+        <div class="container">
+            <a href="/" class="nav-brand">
+                <i class="fas fa-store"></i>
+                <span>VELMORA</span>
+            </a>
+            
+            <div class="nav-links">
+                <a href="/"><i class="fas fa-home"></i> الرئيسية</a>
+                <a href="/messages"><i class="fas fa-envelope"></i> الرسائل</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="chat-container">
+        <!-- قائمة المحادثات -->
+        <div class="conversations-sidebar">
+            <div class="sidebar-header">
+                <h2><i class="fas fa-comments"></i> المحادثات</h2>
+            </div>
+            
+            <div class="conversations-list">
+                <div class="conversation-item active">
+                    <div class="conversation-avatar">
+                        {{ seller.username[0].upper() }}
+                    </div>
+                    <div class="conversation-info">
+                        <div class="conversation-name">{{ seller.username }}</div>
+                        <div class="conversation-last-message">{{ product.title }}</div>
+                    </div>
+                    <div class="conversation-time">الآن</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- منطقة المحادثة -->
+        <div class="chat-area">
+            <!-- رأس المحادثة -->
+            <div class="chat-header">
+                <div class="chat-header-info">
+                    <div class="chat-header-avatar">
+                        {{ seller.username[0].upper() }}
+                    </div>
+                    <div>
+                        <div class="chat-header-name">{{ seller.username }}</div>
+                        <div class="chat-header-status">
+                            <i class="fas fa-circle" style="color: #44b700; font-size: 0.6rem;"></i>
+                            متصل الآن
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="chat-actions">
+                    <a href="tel:{{ seller.phone }}" class="chat-action-btn" title="اتصال هاتفي">
+                        <i class="fas fa-phone"></i>
+                    </a>
+                    <a href="/product/{{ product.id }}" class="chat-action-btn" title="عرض المنتج">
+                        <i class="fas fa-box"></i>
+                    </a>
+                    <button class="chat-action-btn" onclick="alert('معلومات البائع:\nالهاتف: {{ seller.phone }}\nالموقع: {{ seller.location }}')">
+                        <i class="fas fa-info-circle"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- الرسائل -->
+            <div class="messages-container" id="messages-container">
+                <div class="date-separator">
+                    <span>اليوم</span>
+                </div>
+                
+                <!-- بطاقة المنتج -->
+                <div class="product-card-in-chat">
+                    <img src="{{ url_for('static', filename='uploads/' + product.get_first_image()) }}" 
+                         alt="{{ product.title }}"
+                         class="product-image-small"
+                         onerror="this.src='{{ url_for('static', filename='images/no-image.png') }}'">
+                    <div class="product-info-small">
+                        <div class="product-title-small">{{ product.title }}</div>
+                        <div class="product-price-small">{{ "{:,.0f}".format(product.price) }} دج</div>
+                        <a href="/product/{{ product.id }}" style="color: #667eea; font-size: 0.9rem;">
+                            <i class="fas fa-external-link-alt"></i> عرض التفاصيل
+                        </a>
+                    </div>
+                </div>
+                
+                <!-- رسائل تجريبية -->
+                {% for message in messages %}
+                <div class="message {{ 'received' if message.sender_id == current_user.id else 'sent' }}">
+                    <div class="message-bubble">
+                        {{ message.message }}
+                        <div class="message-time">{{ message.created_at.strftime('%H:%M') }}</div>
+                    </div>
+                </div>
+                {% endfor %}
+                
+                <!-- إذا لم توجد رسائل -->
+                {% if not messages %}
+                <div class="message sent">
+                    <div class="message-bubble">
+                        مرحباً! أنا مهتم بهذا المنتج.
+                        <div class="message-time">الآن</div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            
+            <!-- منطقة الإدخال -->
+            <div class="message-input-area">
+                <form method="POST" action="/send-message/{{ product.id }}/{{ seller.id }}" id="message-form">
+                    <div class="message-input-wrapper">
+                        <button type="button" class="input-action-btn" title="إضافة صورة">
+                            <i class="fas fa-image"></i>
+                        </button>
+                        
+                        <textarea 
+                            name="message"
+                            class="message-input" 
+                            placeholder="اكتب رسالتك..."
+                            rows="1"
+                            id="message-input"
+                            required
+                        ></textarea>
+                        
+                        <button type="button" class="input-action-btn" title="إضافة رمز تعبيري">
+                            <i class="fas fa-smile"></i>
+                        </button>
+                        
+                        <button type="submit" class="input-action-btn send-button" title="إرسال">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // التمرير التلقائي لأسفل
+        const messagesContainer = document.getElementById('messages-container');
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        
+        // تكبير textarea تلقائياً
+        const messageInput = document.getElementById('message-input');
+        messageInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 100) + 'px';
+        });
+        
+        // إرسال بالضغط على Enter
+        messageInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                document.getElementById('message-form').submit();
+            }
+        });
+        
+        // تحديث تلقائي للرسائل كل 3 ثواني
+        let lastMessageCount = {{ messages|length }};
+        
+        function checkNewMessages() {
+            fetch(window.location.href)
+                .then(response => response.text())
+                .then(html => {
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(html, 'text/html');
+                    const newMessages = doc.querySelectorAll('.message');
+                    
+                    if (newMessages.length > lastMessageCount) {
+                        // توجد رسائل جديدة، إعادة تحميل الصفحة
+                        location.reload();
+                    }
+                })
+                .catch(error => console.log('خطأ في التحقق من الرسائل:', error));
+        }
+        
+        // التحقق كل 3 ثواني
+        setInterval(checkNewMessages, 3000);
+        
+        // تركيز على حقل الإدخال
+        messageInput.focus();
+    </script>
+</body>
+</html>

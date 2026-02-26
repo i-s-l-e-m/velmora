@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>البحث - VELMORA</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/mobile-fixes.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <style>
+        body {
+            background: #f5f5f5;
+            margin: 0;
+            padding: 0;
+        }
+        
+        /* شريط البحث العلوي */
+        .search-header {
+            background: white;
+            padding: 1rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .search-bar-container {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        
+        .back-button {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: none;
+            background: #f0f2f5;
+            color: #2d3748;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        
+        .search-input-wrapper {
+            flex: 1;
+            position: relative;
+            display: flex;
+            align-items: center;
+            background: #f0f2f5;
+            border-radius: 25px;
+            padding: 0 1rem;
+        }
+        
+        .search-input-wrapper i {
+            color: #667eea;
+            font-size: 1.1rem;
+            margin-left: 0.5rem;
+        }
+        
+        .search-input-wrapper input {
+            flex: 1;
+            border: none;
+            background: transparent;
+            padding: 0.75rem 0;
+            font-size: 1rem;
+            outline: none;
+            font-family: inherit;
+        }
+        
+        .clear-btn {
+            background: none;
+            border: none;
+            color: #718096;
+            cursor: pointer;
+            padding: 0.5rem;
+            display: none;
+        }
+        
+        .clear-btn.show {
+            display: block;
+        }
+        
+        /* تصنيفات شائعة */
+        .popular-categories {
+            background: white;
+            padding: 1.5rem 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #2d3748;
+            margin-bottom: 1rem;
+        }
+        
+        .categories-scroll {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+        }
+        
+        .category-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-decoration: none;
+            padding: 1rem;
+            background: #f8f9fa;
+            border-radius: 15px;
+            transition: all 0.3s;
+        }
+        
+        .category-item:active {
+            transform: scale(0.95);
+            background: #e9ecef;
+        }
+        
+        .category-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .category-name {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #2d3748;
+            text-align: center;
+        }
+        
+        /* عمليات بحث سابقة */
+        .recent-searches {
+            background: white;
+            padding: 1.5rem 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .recent-item {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid #f0f2f5;
+            cursor: pointer;
+        }
+        
+        .recent-item:last-child {
+            border-bottom: none;
+        }
+        
+        .recent-item i {
+            color: #667eea;
+            margin-left: 1rem;
+        }
+        
+        .recent-text {
+            flex: 1;
+            color: #2d3748;
+            font-size: 0.95rem;
+        }
+        
+        .delete-recent {
+            color: #718096;
+            padding: 0.5rem;
+        }
+        
+        /* نتائج البحث */
+        .search-results {
+            padding: 1rem;
+        }
+        
+        .results-header {
+            margin-bottom: 1rem;
+        }
+        
+        .results-count {
+            color: #718096;
+            font-size: 0.9rem;
+        }
+        
+        .no-results {
+            text-align: center;
+            padding: 3rem 1rem;
+            background: white;
+            border-radius: 15px;
+        }
+        
+        .no-results i {
+            font-size: 4rem;
+            color: #e4e6eb;
+            margin-bottom: 1rem;
+        }
+        
+        .no-results h3 {
+            color: #2d3748;
+            margin-bottom: 0.5rem;
+        }
+        
+        .no-results p {
+            color: #718096;
+        }
+        
+        /* تحسينات الموبايل */
+        @media (max-width: 768px) {
+            .search-header {
+                padding: 0.75rem;
+            }
+            
+            .back-button {
+                width: 36px;
+                height: 36px;
+            }
+            
+            .search-input-wrapper {
+                padding: 0 0.75rem;
+            }
+            
+            .search-input-wrapper input {
+                padding: 0.6rem 0;
+                font-size: 0.95rem;
+            }
+            
+            .categories-scroll {
+                gap: 0.75rem;
+            }
+            
+            .category-item {
+                padding: 0.75rem 0.5rem;
+            }
+            
+            .category-icon {
+                width: 45px;
+                height: 45px;
+                font-size: 1.3rem;
+            }
+            
+            .category-name {
+                font-size: 0.75rem;
+            }
+        }
+        
+        @media (max-width: 375px) {
+            .categories-scroll {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 0.5rem;
+            }
+            
+            .category-item {
+                padding: 0.5rem;
+            }
+            
+            .category-icon {
+                width: 40px;
+                height: 40px;
+                font-size: 1.2rem;
+            }
+            
+            .category-name {
+                font-size: 0.7rem;
+            }
+        }
+    
+        /* Badge عدد الرسائل */
+        .nav-msg-wrap {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .nav-badge {
+            position: absolute;
+            top: -6px;
+            right: -10px;
+            background: #e53e3e;
+            color: white;
+            border-radius: 50%;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.65rem;
+            font-weight: 800;
+            border: 2px solid white;
+            box-shadow: 0 2px 6px rgba(229,62,62,0.5);
+            animation: badgePop 0.3s cubic-bezier(0.34,1.56,0.64,1);
+            z-index: 10;
+        }
+        @keyframes badgePop {
+            0% { transform: scale(0); }
+            100% { transform: scale(1); }
+        }
+
+        </style>
+    <style id="bottom-sheet-styles">
+    .product-card { cursor: pointer; border-radius: 16px !important; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,0.10) !important; background: #fff !important; transition: transform 0.18s, box-shadow 0.18s; border: 1.5px solid #ececec !important; position: relative; }
+    .product-card:active { transform: scale(0.97); }
+    .product-image { position: relative; height: 210px; overflow: hidden; border-radius: 0 !important; }
+    .product-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .card-location-badge { position: absolute; top: 10px; right: 10px; background: rgba(255,255,255,0.93); color: #444; font-size: 0.78rem; font-weight: 700; padding: 4px 10px; border-radius: 20px; display: flex; align-items: center; gap: 4px; backdrop-filter: blur(6px); box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
+    .card-location-badge i { color: #667eea; font-size: 0.75rem; }
+    .product-status { position: absolute !important; bottom: 10px !important; right: 10px !important; top: auto !important; font-size: 0.78rem !important; padding: 4px 12px !important; border-radius: 20px !important; }
+    .product-info-minimal { padding: 12px 14px 14px; }
+    .card-price-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+    .card-price { font-size: 1.25rem; font-weight: 900; color: #222; letter-spacing: -0.5px; }
+    .card-condition { font-size: 0.75rem; font-weight: 700; background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; padding: 3px 10px; border-radius: 20px; }
+    .card-title { font-size: 0.92rem; color: #444; font-weight: 600; margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-meta-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: #aaa; }
+    .card-time { display: flex; align-items: center; gap: 4px; }
+    .card-view-btn { color: #667eea; font-weight: 700; font-size: 0.82rem; display: flex; align-items: center; gap: 3px; }
+    .sheet-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 9998; backdrop-filter: blur(2px); }
+    .sheet-overlay.active { display: block; }
+    .product-bottom-sheet { position: fixed; bottom: -100%; left: 0; right: 0; background: #fff; border-radius: 24px 24px 0 0; z-index: 9999; transition: bottom 0.38s cubic-bezier(0.32, 0.72, 0, 1); box-shadow: 0 -8px 40px rgba(0,0,0,0.18); max-height: 88vh; overflow-y: auto; }
+    .product-bottom-sheet.active { bottom: 0; }
+    .sheet-handle { width: 44px; height: 5px; background: #ddd; border-radius: 10px; margin: 12px auto 0; }
+    .sheet-content { padding: 16px 18px 32px; }
+    .sheet-header { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 14px; }
+    .sheet-img { width: 90px; height: 90px; object-fit: cover; border-radius: 14px; flex-shrink: 0; border: 2px solid #f0f0f0; }
+    .sheet-header-info { flex: 1; }
+    .sheet-price { font-size: 1.5rem; font-weight: 900; color: #222; margin-bottom: 4px; }
+    .sheet-title { font-size: 1rem; font-weight: 700; color: #444; line-height: 1.4; }
+    .sheet-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .sheet-badge { display: flex; align-items: center; gap: 5px; font-size: 0.82rem; font-weight: 700; padding: 5px 12px; border-radius: 20px; }
+    .badge-location { background: #f0f4ff; color: #667eea; }
+    .badge-cond { background: #fff0f6; color: #f5576c; }
+    .badge-status-s { background: #f0fff8; color: #11998e; }
+    .sheet-desc-box { background: #f8f9fa; border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; }
+    .sheet-desc-label { font-size: 0.85rem; font-weight: 700; color: #667eea; margin-bottom: 6px; display: flex; align-items: center; gap: 5px; }
+    .sheet-desc { font-size: 0.9rem; color: #555; line-height: 1.6; }
+    .sheet-date { font-size: 0.8rem; color: #aaa; margin-bottom: 16px; display: flex; align-items: center; gap: 5px; }
+    .sheet-actions { display: flex; gap: 10px; }
+    .sheet-btn-full { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 14px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 14px; font-weight: 800; font-size: 1rem; text-decoration: none; box-shadow: 0 6px 20px rgba(102,126,234,0.35); }
+    </style>
+</head>
+<body>
+    <!-- شريط البحث -->
+    <div class="search-header">
+        <div class="search-bar-container">
+            <button class="back-button" onclick="window.history.back()">
+                <i class="fas fa-arrow-right"></i>
+            </button>
+            
+            <form action="/search" method="GET" class="search-input-wrapper">
+                <i class="fas fa-search"></i>
+                <input 
+                    type="text" 
+                    name="q" 
+                    id="searchInput"
+                    placeholder="ابحث عن منتجات..." 
+                    value="{{ query or '' }}"
+                    autocomplete="off"
+                    autofocus>
+                <button type="button" class="clear-btn" id="clearBtn" onclick="clearSearch()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </form>
+            <button class="map-open-btn" onclick="openSearchMap()" title="البحث على الخريطة">
+                <i class="fas fa-map-marker-alt"></i>
+            </button>
+        </div>
+    </div>
+    
+    {% if not query %}
+    <!-- تصنيفات شائعة -->
+    <div class="popular-categories">
+        <h3 class="section-title">تصفح حسب الفئة</h3>
+        <div class="categories-scroll">
+            <a href="/category/electronics" class="category-item">
+                <div class="category-icon">
+                    <i class="fas fa-laptop"></i>
+                </div>
+                <span class="category-name">إلكترونيات وحواسيب</span>
+            </a>
+            
+            <a href="/category/cars" class="category-item">
+                <div class="category-icon">
+                    <i class="fas fa-car"></i>
+                </div>
+                <span class="category-name">سيارات ومركبات</span>
+            </a>
+            
+            <a href="/category/fashion" class="category-item">
+                <div class="category-icon">
+                    <i class="fas fa-tshirt"></i>
+                </div>
+                <span class="category-name">أزياء</span>
+            </a>
+            
+            <a href="/category/home" class="category-item">
+                <div class="category-icon">
+                    <i class="fas fa-home"></i>
+                </div>
+                <span class="category-name">عقارات ومنازل</span>
+            </a>
+            
+            <a href="/category/furniture" class="category-item">
+                <div class="category-icon">
+                    <i class="fas fa-couch"></i>
+                </div>
+                <span class="category-name">أثاث</span>
+            </a>
+            
+            <a href="/category/services" class="category-item">
+                <div class="category-icon">
+                    <i class="fas fa-briefcase"></i>
+                </div>
+                <span class="category-name">خدمات وأعمال</span>
+            </a>
+        </div>
+    </div>
+    
+    <!-- عمليات بحث سابقة -->
+    <div class="recent-searches" id="recentSearches" style="display: none;">
+        <h3 class="section-title">عمليات بحث سابقة</h3>
+        <div id="recentList"></div>
+    </div>
+    {% else %}
+    
+    <!-- نتائج البحث -->
+    <div class="search-results">
+        <div class="results-header">
+            <h3 class="section-title">نتائج البحث عن "{{ query }}"</h3>
+            <p class="results-count">تم العثور على {{ products|length }} منتج</p>
+            {% if user_lat and user_lng %}
+            <div style="background:linear-gradient(135deg,#667eea,#764ba2);color:white;padding:8px 14px;border-radius:10px;font-size:0.82rem;font-weight:700;display:flex;align-items:center;gap:6px;margin-top:8px;">
+                <i class="fas fa-map-marker-alt"></i> مرتبة حسب القرب من موقعك (نطاق {{ radius|int }} كم)
+                <a href="/search?q={{ query }}" style="color:rgba(255,255,255,0.8);text-decoration:none;margin-right:auto;font-size:0.78rem;">إلغاء <i class="fas fa-times"></i></a>
+            </div>
+            {% endif %}
+        </div>
+        
+        {% if products %}
+        <div class="products-grid">
+            {% for product in products %}
+            <div class="product-card" onclick="openProductSheet({{ product.id }}, '{{ product.title|replace("'", "\'") }}', '{{ "{:,.0f}".format(product.price) }} {{ product.get_currency_symbol() }}', '{{ product.location }}', '{{ product.condition }}', '{{ product.status }}', '{{ product.description[:120]|replace("'", "\'") }}', '{{ url_for("static", filename="uploads/" + product.get_first_image()) }}', '{{ product.created_at.strftime("%d/%m/%Y") }}')">
+                <div class="product-image">
+                    <img src="{{ url_for('static', filename='uploads/' + product.get_first_image()) }}" 
+                         alt="{{ product.title }}"
+                         onerror="this.src='{{ url_for('static', filename='images/no-image.png') }}'">
+                    {% if product.location %}
+                    <span class="card-location-badge"><i class="fas fa-map-marker-alt"></i> {{ product.location }}</span>
+                    {% endif %}
+                    <span class="product-status {{ product.status }}">{{ product.status }}</span>
+                </div>
+                <div class="product-info-minimal">
+                    <div class="card-price-row">
+                        <span class="card-price">{{ "{:,.0f}".format(product.price) }} {{ product.get_currency_symbol() }}</span>
+                        <span class="card-condition">{{ product.condition }}</span>
+                    </div>
+                    <div class="card-title">{{ product.title }}</div>
+                    <div class="card-meta-row">
+                        <span class="card-time"><i class="fas fa-clock"></i> منذ {{ product.created_at.strftime('%d/%m') }}</span>
+                        <span class="card-view-btn">التفاصيل <i class="fas fa-chevron-left"></i></span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="no-results">
+            <i class="fas fa-search"></i>
+            <h3>لا توجد نتائج</h3>
+            <p>لم نتمكن من العثور على أي منتجات تطابق "{{ query }}"</p>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+    
+
+    <!-- لوحة خريطة البحث -->
+    <div class="map-panel" id="mapPanel">
+        <div class="map-top-bar">
+            <button class="map-back-btn" onclick="closeSearchMap()">
+                <i class="fas fa-arrow-right"></i>
+            </button>
+            <input type="text" class="map-search-input" id="mapCitySearch" placeholder="ابحث عن مدينة أو منطقة...">
+            <button onclick="searchCity()" style="padding:8px 14px;background:#667eea;color:#fff;border:none;border-radius:20px;cursor:pointer;font-size:0.85rem;">
+                <i class="fas fa-search"></i>
+            </button>
+        </div>
+        <div class="map-results-count" id="mapResultsCount"></div>
+        <div id="searchMap"></div>
+        <div class="map-radius-bar">
+            <span class="map-radius-label"><i class="fas fa-circle-notch"></i> نطاق البحث:</span>
+            <input type="range" class="map-radius-slider" id="radiusSlider" min="5" max="200" value="50" oninput="updateRadius(this.value)">
+            <span class="map-radius-val" id="radiusVal">50 كم</span>
+        </div>
+        <div class="map-action-bar">
+            <button class="map-my-loc-btn" onclick="useSearchMyLocation()">
+                <i class="fas fa-location-arrow"></i> موقعي
+            </button>
+            <button class="map-search-btn" onclick="runLocationSearch()">
+                <i class="fas fa-search"></i> بحث في هذه المنطقة
+            </button>
+        </div>
+    </div>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+    // ===== Search Map =====
+    var sMap=null, sMarker=null, sCircle=null, sLat=null, sLng=null, sRadius=50;
+    var productMarkers=[];
+
+    function openSearchMap(){
+        document.getElementById('mapPanel').classList.add('open');
+        document.body.style.overflow='hidden';
+        setTimeout(function(){
+            if(!sMap){
+                sMap=L.map('searchMap').setView([36.7372,3.0869],6);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'OSM'}).addTo(sMap);
+                sMap.on('click',function(e){ placeSearchMarker(e.latlng.lat,e.latlng.lng); });
+            } else { sMap.invalidateSize(); }
+        },200);
+    }
+
+    function closeSearchMap(){
+        document.getElementById('mapPanel').classList.remove('open');
+        document.body.style.overflow='';
+    }
+
+    function placeSearchMarker(lat,lng){
+        sLat=lat; sLng=lng;
+        if(sMarker) sMap.removeLayer(sMarker);
+        if(sCircle) sMap.removeLayer(sCircle);
+        var ico=L.divIcon({
+            className:'',
+            html:'<div style="width:28px;height:28px;background:linear-gradient(135deg,#667eea,#764ba2);border-radius:50%;border:3px solid white;box-shadow:0 3px 10px rgba(102,126,234,0.5);"></div>',
+            iconSize:[28,28],iconAnchor:[14,14]
+        });
+        sMarker=L.marker([lat,lng],{icon:ico}).addTo(sMap);
+        sCircle=L.circle([lat,lng],{radius:sRadius*1000,color:'#667eea',fillColor:'#667eea',fillOpacity:0.08,weight:2,dashArray:'6,4'}).addTo(sMap);
+        fetchNearbyProducts(lat,lng,sRadius);
+    }
+
+    function updateRadius(val){
+        sRadius=parseInt(val);
+        document.getElementById('radiusVal').textContent=val+' كم';
+        if(sLat && sCircle){
+            sMap.removeLayer(sCircle);
+            sCircle=L.circle([sLat,sLng],{radius:sRadius*1000,color:'#667eea',fillColor:'#667eea',fillOpacity:0.08,weight:2,dashArray:'6,4'}).addTo(sMap);
+        }
+    }
+
+    function useSearchMyLocation(){
+        if(!navigator.geolocation) return;
+        navigator.geolocation.getCurrentPosition(function(p){
+            sMap.setView([p.coords.latitude,p.coords.longitude],12);
+            placeSearchMarker(p.coords.latitude,p.coords.longitude);
+        });
+    }
+
+    function searchCity(){
+        var q=document.getElementById('mapCitySearch').value.trim();
+        if(!q) return;
+        fetch('https://nominatim.openstreetmap.org/search?q='+encodeURIComponent(q)+'&format=json&limit=1&accept-language=ar')
+            .then(function(r){return r.json();})
+            .then(function(d){
+                if(d.length>0){
+                    sMap.setView([parseFloat(d[0].lat),parseFloat(d[0].lon)],11);
+                    placeSearchMarker(parseFloat(d[0].lat),parseFloat(d[0].lon));
+                }
+            });
+    }
+
+    document.getElementById('mapCitySearch').addEventListener('keydown',function(e){if(e.key==='Enter')searchCity();});
+
+    function fetchNearbyProducts(lat,lng,radius){
+        var q=new URLSearchParams(window.location.search).get('q')||'';
+        fetch('/api/nearby-products?lat='+lat+'&lng='+lng+'&radius='+radius+(q?'&q='+encodeURIComponent(q):''))
+            .then(function(r){return r.json();})
+            .then(function(data){
+                // Clear old markers
+                productMarkers.forEach(function(m){sMap.removeLayer(m);});
+                productMarkers=[];
+                var count=document.getElementById('mapResultsCount');
+                count.style.display='block';
+                count.textContent='تم العثور على '+data.total+' منتج في النطاق';
+                // Add product markers
+                data.products.forEach(function(p){
+                    var pico=L.divIcon({
+                        className:'',
+                        html:'<div style="background:white;border:2px solid #667eea;border-radius:8px;padding:3px 7px;font-size:0.72rem;font-weight:800;color:#667eea;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.15);">'+formatPrice(p.price)+' '+p.currency+'</div>',
+                        iconSize:[null,null],iconAnchor:[0,0]
+                    });
+                    var pm=L.marker([p.lat,p.lng],{icon:pico}).addTo(sMap);
+                    pm.bindPopup(
+                        '<div style="text-align:right;min-width:160px;">'+
+                        '<img src="'+p.image+'" style="width:100%;height:90px;object-fit:cover;border-radius:8px;margin-bottom:6px;" onerror="this.style.display='none'">'+
+                        '<div style="font-weight:800;font-size:0.9rem;margin-bottom:3px;">'+p.title+'</div>'+
+                        '<div style="color:#667eea;font-weight:900;font-size:1rem;margin-bottom:3px;">'+formatPrice(p.price)+' '+p.currency+'</div>'+
+                        '<div style="color:#a0aec0;font-size:0.78rem;margin-bottom:6px;"><i class="fas fa-map-marker-alt"></i> '+p.distance+' كم | '+p.location+'</div>'+
+                        '<a href="/product/'+p.id+'" style="display:block;text-align:center;padding:7px;background:linear-gradient(135deg,#667eea,#764ba2);color:white;border-radius:8px;font-weight:700;font-size:0.85rem;text-decoration:none;">عرض التفاصيل</a>'+
+                        '</div>'
+                    );
+                    productMarkers.push(pm);
+                });
+            }).catch(function(){});
+    }
+
+    function formatPrice(n){ return n.toLocaleString('ar-DZ'); }
+
+    function runLocationSearch(){
+        if(!sLat || !sLng){ alert('حدد موقعك أولاً على الخريطة'); return; }
+        var q=new URLSearchParams(window.location.search).get('q')||'';
+        var url='/search?lat='+sLat+'&lng='+sLng+'&radius='+sRadius+(q?'&q='+encodeURIComponent(q):'');
+        closeSearchMap();
+        window.location.href=url;
+    }
+    </script>
+
+
+    <!-- شريط التنقل السفلي -->
+    <nav class="mobile-bottom-nav">
+        <div class="nav-items">
+            <a href="/" class="nav-item">
+                <i class="fas fa-home"></i>
+                <span>الرئيسية</span>
+            </a>
+            <a href="/search" class="nav-item active">
+                <i class="fas fa-search"></i>
+                <span>بحث</span>
+            </a>
+            {% if current_user %}
+            <a href="/add-product" class="nav-item">
+                <i class="fas fa-plus-circle"></i>
+                <span>إضافة</span>
+            </a>
+                        <a href="/messages" class="nav-item">
+                <div class="nav-msg-wrap">
+                    <i class="fas fa-envelope"></i>
+                    {% if unread_count is defined and unread_count > 0 %}
+                    <span class="nav-badge">{{ unread_count if unread_count <= 99 else '99+' }}</span>
+                    {% endif %}
+                </div>
+                <span>رسائل</span>
+            </a>
+            <a href="/profile" class="nav-item">
+                <i class="fas fa-user"></i>
+                <span>حسابي</span>
+            </a>
+            {% else %}
+            <a href="/login" class="nav-item">
+                <i class="fas fa-user"></i>
+                <span>دخول</span>
+            </a>
+            {% endif %}
+        </div>
+    </nav>
+    
+    <script>
+        const searchInput = document.getElementById('searchInput');
+        const clearBtn = document.getElementById('clearBtn');
+        const recentSearches = document.getElementById('recentSearches');
+        const recentList = document.getElementById('recentList');
+        
+        // إظهار/إخفاء زر المسح
+        searchInput.addEventListener('input', function() {
+            if (this.value.length > 0) {
+                clearBtn.classList.add('show');
+            } else {
+                clearBtn.classList.remove('show');
+            }
+        });
+        
+        // تحديث زر المسح عند التحميل
+        if (searchInput.value.length > 0) {
+            clearBtn.classList.add('show');
+        }
+        
+        // مسح البحث
+        function clearSearch() {
+            searchInput.value = '';
+            clearBtn.classList.remove('show');
+            searchInput.focus();
+        }
+        
+        // حفظ عمليات البحث السابقة
+        function saveRecentSearch(query) {
+            if (!query) return;
+            
+            let recent = JSON.parse(localStorage.getItem('recentSearches') || '[]');
+            recent = recent.filter(item => item !== query);
+            recent.unshift(query);
+            recent = recent.slice(0, 5); // الاحتفاظ بآخر 5 فقط
+            localStorage.setItem('recentSearches', JSON.stringify(recent));
+        }
+        
+        // عرض عمليات البحث السابقة
+        function loadRecentSearches() {
+            const recent = JSON.parse(localStorage.getItem('recentSearches') || '[]');
+            
+            if (recent.length > 0) {
+                recentSearches.style.display = 'block';
+                recentList.innerHTML = recent.map(query => `
+                    <div class="recent-item" onclick="searchFor('${query}')">
+                        <i class="fas fa-clock"></i>
+                        <span class="recent-text">${query}</span>
+                        <button class="delete-recent" onclick="event.stopPropagation(); deleteRecent('${query}')">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                `).join('');
+            }
+        }
+        
+        // البحث عن كلمة سابقة
+        function searchFor(query) {
+            searchInput.value = query;
+            document.querySelector('form').submit();
+        }
+        
+        // حذف من البحث السابق
+        function deleteRecent(query) {
+            let recent = JSON.parse(localStorage.getItem('recentSearches') || '[]');
+            recent = recent.filter(item => item !== query);
+            localStorage.setItem('recentSearches', JSON.stringify(recent));
+            loadRecentSearches();
+        }
+        
+        // حفظ البحث الحالي
+        {% if query %}
+        saveRecentSearch('{{ query }}');
+        {% endif %}
+        
+        // تحميل البحث السابق
+        loadRecentSearches();
+        
+        // Focus على الإدخال
+        searchInput.focus();
+    </script>
+    <div class="sheet-overlay" id="sheetOverlay" onclick="closeProductSheet()"></div>
+    <div class="product-bottom-sheet" id="productSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+            <div class="sheet-header">
+                <img id="sheetImg" src="" alt="" class="sheet-img">
+                <div class="sheet-header-info">
+                    <div class="sheet-price" id="sheetPrice"></div>
+                    <div class="sheet-title" id="sheetTitle"></div>
+                </div>
+            </div>
+            <div class="sheet-badges">
+                <span class="sheet-badge badge-location"><i class="fas fa-map-marker-alt"></i> <span id="sheetLocation"></span></span>
+                <span class="sheet-badge badge-cond"><i class="fas fa-tag"></i> <span id="sheetCondition"></span></span>
+                <span class="sheet-badge badge-status-s"><i class="fas fa-check-circle"></i> <span id="sheetStatus"></span></span>
+            </div>
+            <div class="sheet-desc-box">
+                <div class="sheet-desc-label"><i class="fas fa-align-right"></i> الوصف</div>
+                <div class="sheet-desc" id="sheetDesc"></div>
+            </div>
+            <div class="sheet-date"><i class="fas fa-calendar"></i> تاريخ النشر: <span id="sheetDate"></span></div>
+            <div class="sheet-actions">
+                <a id="sheetLink" href="#" class="sheet-btn-full"><i class="fas fa-eye"></i> عرض الإعلان كاملاً</a>
+            </div>
+        </div>
+    </div>
+    <script>
+    function openProductSheet(id, title, price, location, condition, status, desc, imgSrc, date) {
+        document.getElementById('sheetImg').src = imgSrc;
+        document.getElementById('sheetPrice').textContent = price;
+        document.getElementById('sheetTitle').textContent = title;
+        document.getElementById('sheetLocation').textContent = location || 'غير محدد';
+        document.getElementById('sheetCondition').textContent = condition;
+        document.getElementById('sheetStatus').textContent = status;
+        document.getElementById('sheetDesc').textContent = desc + '...';
+        document.getElementById('sheetDate').textContent = date;
+        document.getElementById('sheetLink').href = '/product/' + id;
+        document.getElementById('sheetOverlay').classList.add('active');
+        document.getElementById('productSheet').classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+    function closeProductSheet() {
+        document.getElementById('sheetOverlay').classList.remove('active');
+        document.getElementById('productSheet').classList.remove('active');
+        document.body.style.overflow = '';
+    }
+    let startY = 0;
+    document.getElementById('productSheet').addEventListener('touchstart', e => startY = e.touches[0].clientY);
+    document.getElementById('productSheet').addEventListener('touchend', e => { if (e.changedTouches[0].clientY - startY > 80) closeProductSheet(); });
+    </script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

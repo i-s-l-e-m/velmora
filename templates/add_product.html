@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إضافة إعلان - VELMORA</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/mobile-fixes.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <style>
+        .add-product-container {
+            max-width: 900px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+        
+        .page-header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+        
+        .page-header h1 {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 2.5rem;
+            font-weight: 900;
+            margin-bottom: 0.5rem;
+        }
+        
+        .page-header p {
+            color: #718096;
+            font-size: 1.1rem;
+        }
+        
+        .product-form {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 25px;
+            padding: 3rem;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
+        }
+        
+        .form-section {
+            margin-bottom: 2.5rem;
+        }
+        
+        .form-section h3 {
+            color: #2d3748;
+            margin-bottom: 1.5rem;
+            font-size: 1.3rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .form-section h3 i {
+            color: #667eea;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .form-group label {
+            color: #2d3748;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            font-size: 1rem;
+        }
+        
+        .form-group label span {
+            color: #e53e3e;
+        }
+        
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            padding: 1rem 1.5rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 15px;
+            font-size: 1rem;
+            font-family: 'Cairo', sans-serif;
+            transition: all 0.3s ease;
+            background: #f7fafc;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        }
+        
+        .form-group textarea {
+            resize: vertical;
+            min-height: 150px;
+        }
+        
+        .image-upload-area {
+            border: 3px dashed #cbd5e0;
+            border-radius: 20px;
+            padding: 3rem;
+            text-align: center;
+            background: #f7fafc;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .image-upload-area:hover {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.05);
+        }
+        
+        .image-upload-area i {
+            font-size: 4rem;
+            color: #cbd5e0;
+            margin-bottom: 1rem;
+        }
+        
+        .image-upload-area p {
+            color: #718096;
+            font-size: 1.1rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .image-upload-area small {
+            color: #a0aec0;
+            font-size: 0.9rem;
+        }
+        
+        .image-preview {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+        
+        .preview-item {
+            position: relative;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .preview-item img {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+        }
+        
+        .preview-item button {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: rgba(239, 68, 68, 0.9);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .form-actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 3rem;
+        }
+        
+        .btn {
+            flex: 1;
+            padding: 1.2rem;
+            border: none;
+            border-radius: 15px;
+            font-size: 1.1rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            font-family: 'Cairo', sans-serif;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(102, 126, 234, 0.5);
+        }
+        
+        .btn-secondary {
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+        }
+        
+        .btn-secondary:hover {
+            background: #f7fafc;
+            transform: translateY(-3px);
+        }
+        
+        .char-counter {
+            text-align: left;
+            color: #a0aec0;
+            font-size: 0.9rem;
+            margin-top: 0.3rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- شريط التنقل -->
+    <nav class="navbar">
+        <div class="container">
+            <a href="/" class="nav-brand">
+                <i class="fas fa-store"></i>
+                <span>VELMORA</span>
+            </a>
+            <a href="/" class="btn-secondary" style="padding: 0.8rem 2rem; text-decoration: none; display: inline-block;">
+                <i class="fas fa-arrow-right"></i> العودة للرئيسية
+            </a>
+        </div>
+    </nav>
+    
+    <div class="add-product-container">
+        <div class="page-header">
+            <h1>إضافة إعلان جديد</h1>
+            <p>املأ المعلومات التالية لإضافة منتجك</p>
+        </div>
+        
+        <form class="product-form" method="POST" action="/add-product" enctype="multipart/form-data">
+            <!-- المعلومات الأساسية -->
+            <div class="form-section">
+                <h3><i class="fas fa-info-circle"></i> المعلومات الأساسية</h3>
+                
+                <div class="form-group">
+                    <label>عنوان الإعلان <span>*</span></label>
+                    <input type="text" name="title" placeholder="مثال: هاتف سامسونج جالاكسي S23" required maxlength="200">
+                    <div class="char-counter">0 / 200</div>
+                </div>
+                
+                <div class="form-group">
+                    <label>الوصف <span>*</span></label>
+                    <textarea name="description" placeholder="اكتب وصفاً تفصيلياً للمنتج..." required maxlength="2000"></textarea>
+                    <div class="char-counter">0 / 2000</div>
+                </div>
+            </div>
+            
+            <!-- تفاصيل المنتج -->
+            <div class="form-section">
+                <h3><i class="fas fa-tag"></i> تفاصيل المنتج</h3>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>الفئة <span>*</span></label>
+                        <select name="category_id" required>
+                            <option value="">اختر الفئة</option>
+                            {% for category in categories %}
+                            <option value="{{ category.id }}">{{ category.name_ar }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>العملة <span>*</span></label>
+                        <select name="currency" required id="currency-select">
+                            <option value="DZD" selected>دينار جزائري (دج)</option>
+                            <option value="USD">دولار أمريكي ($)</option>
+                            <option value="EUR">يورو (€)</option>
+                            <option value="GBP">جنيه إسترليني (£)</option>
+                            <option value="SAR">ريال سعودي (ر.س)</option>
+                            <option value="AED">درهم إماراتي (د.إ)</option>
+                            <option value="EGP">جنيه مصري (ج.م)</option>
+                            <option value="TND">دينار تونسي (د.ت)</option>
+                            <option value="MAD">درهم مغربي (د.م)</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>السعر <span>*</span></label>
+                        <input type="number" name="price" id="price-input" placeholder="0.00" required min="0" step="0.01">
+                        <div class="char-counter" id="price-display">0.00 دج</div>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>الحالة <span>*</span></label>
+                        <select name="condition" required>
+                            <option value="">اختر الحالة</option>
+                            <option value="جديد">جديد</option>
+                            <option value="مستعمل - كالجديد">مستعمل - كالجديد</option>
+                            <option value="مستعمل - جيد">مستعمل - جيد</option>
+                            <option value="مستعمل - مقبول">مستعمل - مقبول</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>الموقع <span>*</span></label>
+                        <input type="text" name="location" id="location-input" placeholder="المدينة، الولاية" required autocomplete="off">
+                        <input type="hidden" name="latitude" id="lat-input">
+                        <input type="hidden" name="longitude" id="lng-input">
+                        <!-- زر تحديد الموقع على الخريطة -->
+                        <button type="button" id="openMapBtn" style="margin-top:10px;display:flex;align-items:center;gap:8px;padding:10px 18px;background:linear-gradient(135deg,#667eea,#764ba2);color:white;border:none;border-radius:12px;font-size:0.9rem;font-weight:700;cursor:pointer;font-family:'Cairo',sans-serif;">
+                            <i class="fas fa-map-marker-alt"></i> تحديد الموقع على الخريطة
+                        </button>
+                        <div id="location-preview" style="display:none;margin-top:8px;padding:8px 12px;background:#f0f4ff;border-radius:10px;font-size:0.85rem;color:#667eea;font-weight:600;">
+                            <i class="fas fa-check-circle"></i> <span id="location-preview-text"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- الصور -->
+            <div class="form-section">
+                <h3><i class="fas fa-images"></i> صور المنتج</h3>
+                
+                <div class="image-upload-area" onclick="document.getElementById('images-input').click()">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <p>اضغط لتحميل الصور</p>
+                    <small>يمكنك تحميل حتى 5 صور (JPG, PNG, WEBP)</small>
+                </div>
+                
+                <input type="file" id="images-input" name="images" multiple accept="image/*" style="display: none;" onchange="previewImages(event)">
+                
+                <div class="image-preview" id="image-preview"></div>
+            </div>
+            
+            <!-- الأزرار -->
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-check"></i> نشر الإعلان
+                </button>
+                <a href="/" class="btn btn-secondary" style="text-decoration: none; text-align: center; line-height: 1.5;">
+                    <i class="fas fa-times"></i> إلغاء
+                </a>
+            </div>
+        </form>
+    </div>
+    
+    <script>
+        // خريطة رموز العملات
+        const currencySymbols = {
+            'DZD': 'دج',
+            'USD': '$',
+            'EUR': '€',
+            'GBP': '£',
+            'SAR': 'ر.س',
+            'AED': 'د.إ',
+            'EGP': 'ج.م',
+            'TND': 'د.ت',
+            'MAD': 'د.م'
+        };
+        
+        // تحديث عرض السعر عند تغيير العملة أو السعر
+        const priceInput = document.getElementById('price-input');
+        const currencySelect = document.getElementById('currency-select');
+        const priceDisplay = document.getElementById('price-display');
+        
+        function updatePriceDisplay() {
+            const price = priceInput.value || '0.00';
+            const currency = currencySelect.value;
+            const symbol = currencySymbols[currency];
+            priceDisplay.textContent = `${parseFloat(price).toFixed(2)} ${symbol}`;
+        }
+        
+        priceInput.addEventListener('input', updatePriceDisplay);
+        currencySelect.addEventListener('change', updatePriceDisplay);
+        
+        // عداد الأحرف
+        document.querySelectorAll('input[maxlength], textarea[maxlength]').forEach(input => {
+            const counter = input.nextElementSibling;
+            if (counter && counter.classList.contains('char-counter')) {
+                input.addEventListener('input', function() {
+                    const current = this.value.length;
+                    const max = this.getAttribute('maxlength');
+                    counter.textContent = `${current} / ${max}`;
+                    
+                    if (current > max * 0.9) {
+                        counter.style.color = '#e53e3e';
+                    } else {
+                        counter.style.color = '#a0aec0';
+                    }
+                });
+            }
+        });
+        
+        // معاينة الصور
+        let selectedFiles = [];
+        
+        function previewImages(event) {
+            const files = Array.from(event.target.files);
+            const preview = document.getElementById('image-preview');
+            
+            files.forEach(file => {
+                if (selectedFiles.length < 5 && file.type.startsWith('image/')) {
+                    selectedFiles.push(file);
+                }
+            });
+            
+            renderPreviews();
+            
+            if (selectedFiles.length >= 5) {
+                alert('يمكنك تحميل 5 صور كحد أقصى');
+            }
+        }
+        
+        function renderPreviews() {
+            const preview = document.getElementById('image-preview');
+            preview.innerHTML = '';
+            selectedFiles.forEach((file, index) => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const div = document.createElement('div');
+                    div.className = 'preview-item';
+                    div.id = 'preview-' + index;
+                    const isCropped = window.croppedBlobs && window.croppedBlobs[index];
+                    const src = isCropped ? URL.createObjectURL(window.croppedBlobs[index]) : e.target.result;
+                    div.innerHTML = `
+                        <img src="${src}" alt="صورة ${index + 1}" style="width:100%;height:150px;object-fit:cover;display:block;">
+                        <button type="button" onclick="removeImage(${index})" style="position:absolute;top:5px;right:5px;background:rgba(239,68,68,0.9);color:white;border:none;border-radius:50%;width:30px;height:30px;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:2;">
+                            <i class="fas fa-times"></i>
+                        </button>
+                        <button type="button" onclick="event.stopPropagation();openCropModal(${index})" style="position:absolute;bottom:5px;left:5px;background:rgba(102,126,234,0.95);color:white;border:none;border-radius:50%;width:32px;height:32px;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:2;font-size:0.85rem;" title="تعديل الكادر">
+                            <i class="fas fa-crop-alt"></i>
+                        </button>
+                        ${isCropped ? '<span style="position:absolute;bottom:5px;left:42px;background:rgba(102,126,234,0.9);color:#fff;font-size:0.68rem;padding:2px 7px;border-radius:10px;font-weight:700;z-index:2;">✓ محرر</span>' : ''}
+                    `;
+                    preview.appendChild(div);
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+        
+        function removeImage(index) {
+            selectedFiles.splice(index, 1);
+            if (window.croppedBlobs) {
+                const newBlobs = {};
+                Object.keys(window.croppedBlobs).forEach(k => {
+                    const ki = parseInt(k);
+                    if (ki < index) newBlobs[ki] = window.croppedBlobs[ki];
+                    else if (ki > index) newBlobs[ki - 1] = window.croppedBlobs[ki];
+                });
+                window.croppedBlobs = newBlobs;
+            }
+            const dt = new DataTransfer();
+            selectedFiles.forEach(file => dt.items.add(file));
+            document.getElementById('images-input').files = dt.files;
+            renderPreviews();
+        }
+        
+        // التحقق قبل الإرسال
+        document.querySelector('.product-form').addEventListener('submit', function(e) {
+            const title = document.querySelector('[name="title"]').value;
+            const price = document.querySelector('[name="price"]').value;
+            
+            if (title.length < 10) {
+                e.preventDefault();
+                alert('العنوان قصير جداً! يجب أن يكون 10 أحرف على الأقل');
+                return;
+            }
+            
+            if (price <= 0) {
+                e.preventDefault();
+                alert('السعر يجب أن يكون أكبر من صفر');
+                return;
+            }
+            
+            // Apply cropped images
+            if (window.croppedBlobs && Object.keys(window.croppedBlobs).length > 0) {
+                const dt = new DataTransfer();
+                selectedFiles.forEach((file, i) => {
+                    if (window.croppedBlobs[i]) {
+                        dt.items.add(new File([window.croppedBlobs[i]], file.name, {type: 'image/jpeg'}));
+                    } else {
+                        dt.items.add(file);
+                    }
+                });
+                document.getElementById('images-input').files = dt.files;
+            }
+        });
+    </script>
+
+    <!-- ===== Crop System ===== -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
+    
+    <style>
+    .crop-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.88);
+        z-index: 99999;
+        align-items: center;
+        justify-content: center;
+    }
+    .crop-overlay.show { display: flex; }
+    .crop-box {
+        background: #111827;
+        border-radius: 18px;
+        width: min(96vw, 500px);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        box-shadow: 0 25px 70px rgba(0,0,0,0.7);
+    }
+    .crop-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 18px;
+        border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .crop-head h4 { color: #fff; margin: 0; font-size: 1rem; display: flex; align-items: center; gap: 8px; }
+    .crop-head button { background: rgba(255,255,255,0.12); border: none; color: #fff; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-size: 1rem; }
+    .crop-img-area {
+        background: #000;
+        height: min(60vw, 320px);
+        overflow: hidden;
+        position: relative;
+    }
+    .crop-img-area img { display: block; max-width: 100%; max-height: 100%; }
+    .crop-ratios {
+        display: flex;
+        gap: 8px;
+        padding: 12px 16px;
+        background: #1f2937;
+        flex-wrap: wrap;
+        border-top: 1px solid rgba(255,255,255,0.07);
+    }
+    .ratio-btn {
+        padding: 5px 14px;
+        background: rgba(255,255,255,0.08);
+        border: 1.5px solid rgba(255,255,255,0.15);
+        color: #9ca3af;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.15s;
+        font-family: 'Cairo', sans-serif;
+    }
+    .ratio-btn.on, .ratio-btn:active {
+        background: #667eea;
+        border-color: #667eea;
+        color: #fff;
+    }
+    .crop-btns {
+        display: flex;
+        gap: 10px;
+        padding: 12px 16px;
+        background: #1f2937;
+    }
+    .btn-cancel-crop {
+        flex: 1;
+        padding: 11px;
+        background: rgba(255,255,255,0.07);
+        border: none;
+        color: #9ca3af;
+        border-radius: 12px;
+        font-size: 0.95rem;
+        font-weight: 700;
+        cursor: pointer;
+        font-family: 'Cairo', sans-serif;
+    }
+    .btn-apply-crop {
+        flex: 2;
+        padding: 11px;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        border: none;
+        color: #fff;
+        border-radius: 12px;
+        font-size: 0.95rem;
+        font-weight: 800;
+        cursor: pointer;
+        font-family: 'Cairo', sans-serif;
+        display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    </style>
+
+    <!-- Crop Modal -->
+    <div class="crop-overlay" id="cropOverlay">
+        <div class="crop-box">
+            <div class="crop-head">
+                <h4><i class="fas fa-crop-alt"></i> تعديل الكادر</h4>
+                <button id="closeCropBtn">✕</button>
+            </div>
+            <div class="crop-img-area">
+                <img id="cropImg" src="" alt="crop">
+            </div>
+            <div class="crop-ratios">
+                <button class="ratio-btn on" data-ratio="free">حر</button>
+                <button class="ratio-btn" data-ratio="1">1:1 مربع</button>
+                <button class="ratio-btn" data-ratio="1.333">4:3</button>
+                <button class="ratio-btn" data-ratio="1.778">16:9</button>
+                <button class="ratio-btn" data-ratio="0.75">3:4</button>
+                <button class="ratio-btn" data-ratio="rotate-l"><i class="fas fa-undo"></i></button>
+                <button class="ratio-btn" data-ratio="rotate-r"><i class="fas fa-redo"></i></button>
+            </div>
+            <div class="crop-btns">
+                <button class="btn-cancel-crop" id="cancelCropBtn">إلغاء</button>
+                <button class="btn-apply-crop" id="applyCropBtn"><i class="fas fa-check"></i> تطبيق</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
+    <script>
+    (function() {
+        window.croppedBlobs = {};
+        let cropperInstance = null;
+        let activeCropIndex = -1;
+
+        function openCropModal(index) {
+            activeCropIndex = index;
+            const file = selectedFiles[index];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const overlay = document.getElementById('cropOverlay');
+                const img = document.getElementById('cropImg');
+                
+                // Reset image
+                img.src = '';
+                if (cropperInstance) { cropperInstance.destroy(); cropperInstance = null; }
+                
+                img.src = e.target.result;
+                overlay.classList.add('show');
+
+                img.onload = function() {
+                    cropperInstance = new Cropper(img, {
+                        viewMode: 1,
+                        dragMode: 'move',
+                        autoCropArea: 0.85,
+                        restore: false,
+                        guides: true,
+                        center: true,
+                        highlight: false,
+                        cropBoxMovable: true,
+                        cropBoxResizable: true,
+                        toggleDragModeOnDblclick: false,
+                        background: false,
+                        movable: true,
+                        zoomable: true,
+                        rotatable: true,
+                        scalable: true,
+                    });
+                    // reset ratio buttons
+                    document.querySelectorAll('.ratio-btn').forEach(b => b.classList.remove('on'));
+                    document.querySelector('.ratio-btn[data-ratio="free"]').classList.add('on');
+                };
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function closeCropModal() {
+            document.getElementById('cropOverlay').classList.remove('show');
+            if (cropperInstance) { cropperInstance.destroy(); cropperInstance = null; }
+            activeCropIndex = -1;
+        }
+
+        // Ratio buttons
+        document.querySelectorAll('.ratio-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const r = this.dataset.ratio;
+                if (r === 'rotate-l') { if (cropperInstance) cropperInstance.rotate(-90); return; }
+                if (r === 'rotate-r') { if (cropperInstance) cropperInstance.rotate(90); return; }
+                document.querySelectorAll('.ratio-btn').forEach(b => b.classList.remove('on'));
+                this.classList.add('on');
+                if (cropperInstance) {
+                    cropperInstance.setAspectRatio(r === 'free' ? NaN : parseFloat(r));
+                }
+            });
+        });
+
+        document.getElementById('closeCropBtn').addEventListener('click', closeCropModal);
+        document.getElementById('cancelCropBtn').addEventListener('click', closeCropModal);
+
+        document.getElementById('applyCropBtn').addEventListener('click', function() {
+            if (!cropperInstance) return;
+            const canvas = cropperInstance.getCroppedCanvas({
+                maxWidth: 2048, maxHeight: 2048,
+                imageSmoothingEnabled: true,
+                imageSmoothingQuality: 'high'
+            });
+            if (!canvas) return;
+            
+            canvas.toBlob(function(blob) {
+                window.croppedBlobs[activeCropIndex] = blob;
+                // Update thumbnail preview immediately
+                const previewEl = document.querySelector('#preview-' + activeCropIndex + ' img');
+                if (previewEl) {
+                    previewEl.src = URL.createObjectURL(blob);
+                }
+                // Add "edited" badge
+                const previewDiv = document.getElementById('preview-' + activeCropIndex);
+                if (previewDiv) {
+                    const old = previewDiv.querySelector('.edited-badge');
+                    if (old) old.remove();
+                    const badge = document.createElement('span');
+                    badge.className = 'edited-badge';
+                    badge.style = 'position:absolute;bottom:5px;left:42px;background:rgba(102,126,234,0.9);color:#fff;font-size:0.68rem;padding:2px 7px;border-radius:10px;font-weight:700;z-index:2;';
+                    badge.textContent = '✓ محرر';
+                    previewDiv.appendChild(badge);
+                }
+                closeCropModal();
+            }, 'image/jpeg', 0.93);
+        });
+
+        // Expose to global scope
+        window.openCropModal = openCropModal;
+    })();
+    </script>
+
+
+    <!-- Map Modal for Add Product -->
+    <div id="mapModal" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.7);flex-direction:column;align-items:center;justify-content:flex-end;">
+        <div style="background:#fff;width:100%;max-height:92vh;border-radius:24px 24px 0 0;display:flex;flex-direction:column;overflow:hidden;">
+            <div style="padding:14px 18px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #eee;">
+                <h3 style="margin:0;font-size:1rem;color:#2d3748;"><i class="fas fa-map-marker-alt" style="color:#667eea;"></i> حدد موقع المنتج</h3>
+                <button onclick="closeMapModal()" style="background:#f0f2f5;border:none;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:1rem;">x</button>
+            </div>
+            <div style="padding:10px 16px;background:#f8f9fa;border-bottom:1px solid #eee;display:flex;gap:8px;">
+                <input type="text" id="mapSearchInput" placeholder="ابحث عن مدينة..." style="flex:1;padding:9px 14px;border:1.5px solid #ddd;border-radius:12px;font-size:0.9rem;font-family:Cairo,sans-serif;outline:none;">
+                <button onclick="searchMapLocation()" style="padding:9px 16px;background:#667eea;color:#fff;border:none;border-radius:12px;cursor:pointer;"><i class="fas fa-search"></i></button>
+            </div>
+            <div style="padding:8px 16px;background:#fff8e1;font-size:0.8rem;color:#b7791f;">
+                <i class="fas fa-info-circle"></i> اضغط على الخريطة لتحديد الموقع
+            </div>
+            <div id="addProductMap" style="flex:1;min-height:52vh;"></div>
+            <div style="padding:12px 16px;border-top:1px solid #eee;display:flex;gap:10px;">
+                <button onclick="useMyLocation()" style="flex:1;padding:11px;background:#f0f4ff;color:#667eea;border:1.5px solid #667eea;border-radius:12px;font-weight:700;cursor:pointer;font-family:Cairo,sans-serif;font-size:0.85rem;"><i class="fas fa-location-arrow"></i> موقعي</button>
+                <button onclick="confirmMapLocation()" id="confirmMapBtn" disabled style="flex:2;padding:11px;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;border:none;border-radius:12px;font-weight:800;cursor:pointer;font-family:Cairo,sans-serif;font-size:0.95rem;opacity:0.5;"><i class="fas fa-check"></i> تأكيد الموقع</button>
+            </div>
+        </div>
+    </div>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+    var addMap=null,addMarker=null,selLat=null,selLng=null,selAddr='';
+    document.getElementById('openMapBtn').addEventListener('click',function(){
+        var m=document.getElementById('mapModal');
+        m.style.display='flex';
+        setTimeout(function(){
+            if(!addMap){
+                addMap=L.map('addProductMap').setView([36.7372,3.0869],6);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'OSM'}).addTo(addMap);
+                addMap.on('click',function(e){placeAddMarker(e.latlng.lat,e.latlng.lng);});
+            } else { addMap.invalidateSize(); }
+        },200);
+    });
+    function placeAddMarker(lat,lng){
+        selLat=lat; selLng=lng;
+        if(addMarker) addMap.removeLayer(addMarker);
+        var ico=L.divIcon({className:'',html:'<div style="width:30px;height:30px;background:linear-gradient(135deg,#667eea,#764ba2);border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid white;box-shadow:0 3px 10px rgba(0,0,0,0.3);"></div>',iconSize:[30,30],iconAnchor:[15,30]});
+        addMarker=L.marker([lat,lng],{icon:ico}).addTo(addMap);
+        var btn=document.getElementById('confirmMapBtn');
+        btn.disabled=false; btn.style.opacity='1';
+        fetch('https://nominatim.openstreetmap.org/reverse?lat='+lat+'&lon='+lng+'&format=json&accept-language=ar')
+            .then(function(r){return r.json();})
+            .then(function(d){
+                var a=d.address;
+                selAddr=a.city||a.town||a.village||a.county||a.state||d.display_name.split(',')[0];
+                if(a.state && selAddr!==a.state) selAddr=selAddr+'، '+a.state;
+                addMarker.bindPopup('<b>'+selAddr+'</b>').openPopup();
+            }).catch(function(){selAddr=lat.toFixed(3)+', '+lng.toFixed(3);});
+    }
+    function useMyLocation(){
+        if(!navigator.geolocation) return;
+        navigator.geolocation.getCurrentPosition(function(p){
+            addMap.setView([p.coords.latitude,p.coords.longitude],13);
+            placeAddMarker(p.coords.latitude,p.coords.longitude);
+        });
+    }
+    function searchMapLocation(){
+        var q=document.getElementById('mapSearchInput').value.trim();
+        if(!q) return;
+        fetch('https://nominatim.openstreetmap.org/search?q='+encodeURIComponent(q)+'&format=json&limit=1&accept-language=ar')
+            .then(function(r){return r.json();})
+            .then(function(d){
+                if(d.length>0){addMap.setView([parseFloat(d[0].lat),parseFloat(d[0].lon)],13);placeAddMarker(parseFloat(d[0].lat),parseFloat(d[0].lon));}
+            });
+    }
+    document.getElementById('mapSearchInput').addEventListener('keydown',function(e){if(e.key==='Enter')searchMapLocation();});
+    function confirmMapLocation(){
+        if(!selLat) return;
+        document.getElementById('lat-input').value=selLat;
+        document.getElementById('lng-input').value=selLng;
+        if(selAddr) document.getElementById('location-input').value=selAddr;
+        document.getElementById('location-preview-text').textContent=selAddr||selLat.toFixed(4)+', '+selLng.toFixed(4);
+        document.getElementById('location-preview').style.display='block';
+        closeMapModal();
+    }
+    function closeMapModal(){document.getElementById('mapModal').style.display='none';}
+    </script>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>

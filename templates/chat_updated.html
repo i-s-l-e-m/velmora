@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محادثة مع {{ seller.username }} - VELMORA</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/mobile-fixes.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #f0f2f5;
+        }
+        
+        /* معاينة الصور */
+        .image-preview-container {
+            padding: 0.5rem;
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        
+        .image-preview {
+            position: relative;
+            width: 80px;
+            height: 80px;
+        }
+        
+        .image-preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 10px;
+        }
+        
+        .image-preview-remove {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #ff4444;
+            color: white;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+        }
+        
+        #image-input {
+            display: none;
+        }
+        
+        .message-image {
+            max-width: 100%;
+            border-radius: 10px;
+            margin-top: 0.5rem;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <!-- المحتوى القديم يبقى كما هو -->
+    
+    <!-- منطقة الإدخال المحدثة -->
+    <div class="message-input-area">
+        <form method="POST" action="/send-message/{{ product.id }}/{{ seller.id }}" 
+              id="message-form" enctype="multipart/form-data">
+            <div class="image-preview-container" id="image-preview-container"></div>
+            
+            <div class="message-input-wrapper">
+                <input type="file" name="image" id="image-input" accept="image/*">
+                <button type="button" class="input-action-btn" title="إضافة صورة" id="image-btn">
+                    <i class="fas fa-image"></i>
+                </button>
+                
+                <textarea 
+                    name="message"
+                    class="message-input" 
+                    placeholder="اكتب رسالتك..."
+                    rows="1"
+                    id="message-input"
+                ></textarea>
+                
+                <button type="button" class="input-action-btn" title="إضافة رمز تعبيري">
+                    <i class="fas fa-smile"></i>
+                </button>
+                
+                <button type="submit" class="input-action-btn send-button" title="إرسال">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </form>
+    </div>
+    
+    <script>
+        // معالجة الصور
+        const imageBtn = document.getElementById('image-btn');
+        const imageInput = document.getElementById('image-input');
+        const imagePreviewContainer = document.getElementById('image-preview-container');
+        const form = document.getElementById('message-form');
+        
+        imageBtn.addEventListener('click', function() {
+            imageInput.click();
+        });
+        
+        imageInput.addEventListener('change', function(e) {
+            imagePreviewContainer.innerHTML = '';
+            const file = e.target.files[0];
+            
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const previewDiv = document.createElement('div');
+                    previewDiv.className = 'image-preview';
+                    previewDiv.innerHTML = `
+                        <img src="${e.target.result}" alt="معاينة">
+                        <button type="button" class="image-preview-remove" onclick="removeImage()">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    `;
+                    imagePreviewContainer.appendChild(previewDiv);
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+        
+        function removeImage() {
+            imageInput.value = '';
+            imagePreviewContainer.innerHTML = '';
+        }
+        
+        // التحديث بعد إرسال الرسالة فقط
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(form);
+            
+            fetch(form.action, {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (response.ok) {
+                    location.reload(); // تحديث فقط بعد الإرسال
+                }
+            })
+            .catch(error => console.log('خطأ في إرسال الرسالة:', error));
+        });
+        
+        // إزالة التحديث التلقائي كل 3 ثواني
+        // تم إزالة: setInterval(checkNewMessages, 3000);
+    </script>
+</body>
+</html>

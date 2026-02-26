@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محادثة مع {{ seller.username }} - VELMORA</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/mobile-fixes.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #f0f2f5;
+            overflow: hidden;
+        }
+        
+        /* Container رئيسي */
+        .messenger-container {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: white;
+        }
+        
+        /* Header */
+        .messenger-header {
+            padding: 0.75rem 1rem;
+            background: white;
+            border-bottom: 1px solid #e4e6eb;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        
+        .back-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: #f0f2f5;
+            color: #2d3748;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        
+        .header-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+        
+        .header-info h2 {
+            margin: 0;
+            font-size: 1rem;
+            font-weight: 700;
+            color: #2d3748;
+        }
+        
+        .header-status {
+            font-size: 0.75rem;
+            color: #65676b;
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .header-action-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: #f0f2f5;
+            color: #667eea;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        /* منطقة الرسائل */
+        .messages-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+            background: #f0f2f5;
+        }
+        
+        /* بطاقة المنتج */
+        .product-card-mini {
+            background: white;
+            border-radius: 15px;
+            padding: 1rem;
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+        
+        .product-img-mini {
+            width: 70px;
+            height: 70px;
+            object-fit: cover;
+            border-radius: 10px;
+            flex-shrink: 0;
+        }
+        
+        .product-info-mini {
+            flex: 1;
+            min-width: 0;
+        }
+        
+        .product-title-mini {
+            font-weight: 700;
+            color: #2d3748;
+            font-size: 0.9rem;
+            margin-bottom: 0.25rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .product-price-mini {
+            color: #667eea;
+            font-weight: 700;
+            font-size: 1rem;
+        }
+        
+        /* الرسائل */
+        .message-group {
+            margin-bottom: 1rem;
+        }
+        
+        .message {
+            display: flex;
+            margin-bottom: 0.25rem;
+            animation: slideIn 0.2s ease;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .message.sent {
+            justify-content: flex-start;
+        }
+        
+        .message.received {
+            justify-content: flex-end;
+        }
+        
+        .message-bubble {
+            max-width: 75%;
+            padding: 0.6rem 1rem;
+            border-radius: 18px;
+            word-wrap: break-word;
+            position: relative;
+        }
+        
+        .message.sent .message-bubble {
+            background: #e4e6eb;
+            color: #2d3748;
+            border-bottom-right-radius: 4px;
+        }
+        
+        .message.received .message-bubble {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-left-radius: 4px;
+        }
+        
+        .message-image {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 10px;
+            margin-top: 0.5rem;
+            cursor: pointer;
+        }
+        
+        .message-time {
+            font-size: 0.65rem;
+            opacity: 0.7;
+            margin-top: 0.25rem;
+            display: block;
+        }
+        
+        /* منطقة الكتابة */
+        .input-area {
+            padding: 0.75rem 1rem;
+            background: white;
+            border-top: 1px solid #e4e6eb;
+        }
+        
+        .image-preview-area {
+            padding: 0.5rem;
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        
+        .preview-item {
+            position: relative;
+            width: 80px;
+            height: 80px;
+        }
+        
+        .preview-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 10px;
+        }
+        
+        .preview-remove {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #e53e3e;
+            color: white;
+            border: 2px solid white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            cursor: pointer;
+        }
+        
+        .input-wrapper {
+            display: flex;
+            align-items: flex-end;
+            gap: 0.5rem;
+            background: #f0f2f5;
+            border-radius: 25px;
+            padding: 0.5rem;
+        }
+        
+        .input-actions {
+            display: flex;
+            gap: 0.25rem;
+        }
+        
+        .input-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: none;
+            background: transparent;
+            color: #667eea;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        
+        .input-btn:active {
+            transform: scale(0.9);
+        }
+        
+        .message-input {
+            flex: 1;
+            border: none;
+            background: transparent;
+            resize: none;
+            font-size: 0.95rem;
+            font-family: inherit;
+            padding: 0.4rem 0.75rem;
+            max-height: 100px;
+            overflow-y: auto;
+        }
+        
+        .message-input:focus {
+            outline: none;
+        }
+        
+        .send-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        /* مؤشر الكتابة */
+        .typing-indicator {
+            display: none;
+            padding: 0.6rem 1rem;
+            background: #e4e6eb;
+            border-radius: 18px;
+            width: fit-content;
+        }
+        
+        .typing-indicator.show {
+            display: flex;
+            gap: 0.3rem;
+        }
+        
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #65676b;
+            animation: typing 1.4s infinite;
+        }
+        
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+        
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+        
+        @keyframes typing {
+            0%, 60%, 100% {
+                opacity: 0.3;
+                transform: translateY(0);
+            }
+            30% {
+                opacity: 1;
+                transform: translateY(-5px);
+            }
+        }
+        
+        /* تحسينات الموبايل */
+        @media (max-width: 768px) {
+            .messenger-header {
+                padding: 0.6rem 0.75rem;
+            }
+            
+            .back-btn {
+                width: 32px;
+                height: 32px;
+            }
+            
+            .header-avatar {
+                width: 36px;
+                height: 36px;
+                font-size: 1rem;
+            }
+            
+            .header-info h2 {
+                font-size: 0.9rem;
+            }
+            
+            .header-action-btn {
+                width: 32px;
+                height: 32px;
+            }
+            
+            .messages-area {
+                padding: 0.75rem;
+            }
+            
+            .message-bubble {
+                max-width: 80%;
+                padding: 0.5rem 0.75rem;
+                font-size: 0.9rem;
+            }
+        }
+        
+        /* إخفاء scrollbar */
+        .messages-area::-webkit-scrollbar {
+            width: 4px;
+        }
+        
+        .messages-area::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        
+        .messages-area::-webkit-scrollbar-thumb {
+            background: #cbd5e0;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="messenger-container">
+        <!-- Header -->
+        <div class="messenger-header">
+            <div class="header-left">
+                <button class="back-btn" onclick="goBackAndRefresh()">
+                    <i class="fas fa-arrow-right"></i>
+                </button>
+                <div class="header-avatar">
+                    {{ seller.username[0].upper() }}
+                </div>
+                <div class="header-info">
+                    <h2>{{ seller.username }}</h2>
+                    <div class="header-status" id="userStatus">متصل</div>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <a href="tel:{{ seller.phone }}" class="header-action-btn">
+                    <i class="fas fa-phone"></i>
+                </a>
+                <a href="/product/{{ product.id }}" class="header-action-btn">
+                    <i class="fas fa-box"></i>
+                </a>
+            </div>
+        </div>
+        
+        <!-- منطقة الرسائل -->
+        <div class="messages-area" id="messagesArea">
+            <!-- بطاقة المنتج -->
+            <div class="product-card-mini">
+                <img src="{{ url_for('static', filename='uploads/' + product.get_first_image()) }}" 
+                     alt="{{ product.title }}"
+                     class="product-img-mini"
+                     onerror="this.src='{{ url_for('static', filename='images/no-image.png') }}'">
+                <div class="product-info-mini">
+                    <div class="product-title-mini">{{ product.title }}</div>
+                    <div class="product-price-mini">{{ "{:,.0f}".format(product.price) }} دج</div>
+                    <a href="/product/{{ product.id }}" style="color: #667eea; font-size: 0.8rem; text-decoration: none;">
+                        <i class="fas fa-external-link-alt"></i> عرض التفاصيل
+                    </a>
+                </div>
+            </div>
+            
+            <!-- الرسائل -->
+            <div id="messagesList">
+                {% for message in messages %}
+                <div class="message {{ 'received' if message.sender_id == current_user.id else 'sent' }}" data-message-id="{{ message.id }}">
+                    <div class="message-bubble">
+                        {{ message.message }}
+                        {% if message.image_path %}
+                        <img src="{{ url_for('static', filename='uploads/' + message.image_path) }}" 
+                             alt="صورة" class="message-image"
+                             onerror="this.style.display='none'">
+                        {% endif %}
+                        <span class="message-time">{{ message.created_at.strftime('%H:%M') }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            
+            <!-- مؤشر الكتابة -->
+            <div class="typing-indicator" id="typingIndicator">
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+            </div>
+        </div>
+        
+        <!-- منطقة الإدخال -->
+        <div class="input-area">
+            <div class="image-preview-area" id="imagePreviewArea"></div>
+            
+            <form id="messageForm">
+                <div class="input-wrapper">
+                    <input type="file" id="imageInput" accept="image/*" style="display: none;">
+                    
+                    <div class="input-actions">
+                        <button type="button" class="input-btn" id="imageBtn">
+                            <i class="fas fa-image"></i>
+                        </button>
+                    </div>
+                    
+                    <textarea 
+                        id="messageInput"
+                        class="message-input" 
+                        placeholder="اكتب رسالة..."
+                        rows="1"
+                    ></textarea>
+                    
+                    <button type="submit" class="input-btn send-btn" id="sendBtn">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        // متغيرات
+        const messagesArea = document.getElementById('messagesArea');
+        const messagesList = document.getElementById('messagesList');
+        const messageForm = document.getElementById('messageForm');
+        const messageInput = document.getElementById('messageInput');
+        const imageInput = document.getElementById('imageInput');
+        const imageBtn = document.getElementById('imageBtn');
+        const sendBtn = document.getElementById('sendBtn');
+        const imagePreviewArea = document.getElementById('imagePreviewArea');
+        const typingIndicator = document.getElementById('typingIndicator');
+        
+        const productId = {{ product.id }};
+        const sellerId = {{ seller.id }};
+        const currentUserId = {{ current_user.id }};
+        let lastMessageId = {{ messages[-1].id if messages else 0 }};
+        
+        // تعليم الرسائل كمقروءة فوراً عند فتح المحادثة
+        function markConvAsRead() {
+            fetch(`/api/mark-read/${productId}/${sellerId}`, {
+                method: 'POST',
+                credentials: 'same-origin'
+            }).catch(() => {});
+        }
+
+        // زر الرجوع مع تحديث صفحة المحادثات
+        function goBackAndRefresh() {
+            // تعليم الرسائل كمقروءة أولاً
+            fetch(`/api/mark-read/${productId}/${sellerId}`, {
+                method: 'POST',
+                credentials: 'same-origin'
+            }).finally(() => {
+                // الرجوع لصفحة المحادثات مع إجبار التحديث
+                if (document.referrer && document.referrer.includes('/messages')) {
+                    window.location.href = '/messages';
+                } else {
+                    window.location.href = '/messages';
+                }
+            });
+        }
+
+        markConvAsRead();
+        
+        // تعليم كمقروءة أيضاً عند العودة للصفحة (page visibility)
+        document.addEventListener('visibilitychange', function() {
+            if (!document.hidden) markConvAsRead();
+        });
+        
+        // التمرير لأسفل
+        function scrollToBottom() {
+            messagesArea.scrollTop = messagesArea.scrollHeight;
+        }
+        
+        scrollToBottom();
+        
+        // تكبير textarea تلقائياً
+        messageInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 100) + 'px';
+        });
+        
+        // رفع الصور
+        imageBtn.addEventListener('click', () => imageInput.click());
+        
+        imageInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    imagePreviewArea.innerHTML = `
+                        <div class="preview-item">
+                            <img src="${e.target.result}" alt="معاينة">
+                            <button type="button" class="preview-remove" onclick="removeImage()">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    `;
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+        
+        window.removeImage = function() {
+            imageInput.value = '';
+            imagePreviewArea.innerHTML = '';
+        };
+        
+        // إرسال رسالة
+        messageForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const message = messageInput.value.trim();
+            const image = imageInput.files[0];
+            
+            if (!message && !image) return;
+            
+            // إنشاء FormData
+            const formData = new FormData();
+            if (message) formData.append('message', message);
+            if (image) formData.append('image', image);
+            
+            // إضافة رسالة مؤقتة
+            if (message || image) {
+                addMessageToUI({
+                    message: message || '📷 صورة',
+                    sender_id: currentUserId,
+                    created_at: new Date(),
+                    image_path: image ? URL.createObjectURL(image) : null,
+                    temp: true
+                });
+                
+                // مسح الإدخال
+                messageInput.value = '';
+                messageInput.style.height = 'auto';
+                removeImage();
+                scrollToBottom();
+            }
+            
+            // إرسال للخادم
+            try {
+                const response = await fetch(`/send-message/${productId}/${sellerId}`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (response.ok) {
+                    // تحديث الرسائل
+                    checkForNewMessages();
+                }
+            } catch (error) {
+                console.error('خطأ في الإرسال:', error);
+            }
+        });
+        
+        // إضافة رسالة للواجهة
+        function addMessageToUI(message) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${message.sender_id === currentUserId ? 'received' : 'sent'}`;
+            
+            let imageHTML = '';
+            if (message.image_path) {
+                imageHTML = `<img src="/static/uploads/${message.image_path}" alt="صورة" class="message-image">`;
+            }
+            
+            const time = message.temp ? 'الآن' : new Date(message.created_at).toLocaleTimeString('ar-DZ', {hour: '2-digit', minute: '2-digit'});
+            
+            messageDiv.innerHTML = `
+                <div class="message-bubble">
+                    ${message.message}
+                    ${imageHTML}
+                    <span class="message-time">${time}</span>
+                </div>
+            `;
+            
+            messagesList.appendChild(messageDiv);
+            scrollToBottom();
+        }
+        
+        // فحص الرسائل الجديدة (بدون تحديث الصفحة)
+        async function checkForNewMessages() {
+            try {
+                const response = await fetch(`/get-messages/${productId}/${sellerId}?after=${lastMessageId}`);
+                const data = await response.json();
+                
+                if (data.messages && data.messages.length > 0) {
+                    // إزالة الرسائل المؤقتة
+                    messagesList.querySelectorAll('.message').forEach(msg => {
+                        if (msg.querySelector('.message-time')?.textContent === 'الآن') {
+                            msg.remove();
+                        }
+                    });
+                    
+                    // إضافة الرسائل الجديدة
+                    data.messages.forEach(message => {
+                        addMessageToUI(message);
+                        lastMessageId = Math.max(lastMessageId, message.id);
+                    });
+                }
+            } catch (error) {
+                console.error('خطأ في التحقق من الرسائل:', error);
+            }
+        }
+        
+        // فحص الرسائل كل 2 ثانية (فقط للرسائل الواردة)
+        setInterval(checkForNewMessages, 2000);
+        
+        // Enter للإرسال
+        messageInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                messageForm.dispatchEvent(new Event('submit'));
+            }
+        });
+        
+        // Focus على الإدخال
+        messageInput.focus();
+    </script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

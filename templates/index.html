@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#667eea">
+    
+    <title>VELMORA - للبيع والشراء</title>
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+    
+    <!-- Icons -->
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/icon-192x192.png') }}">
+    <link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='images/icon-192x192.png') }}">
+    
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/mobile-fixes.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pages-mobile.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* تحسينات خاصة بالموبايل */
+        * {
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+        }
+        
+        body {
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        /* شريط تنقل سفلي للموبايل */
+        .mobile-bottom-nav {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+            z-index: 1000;
+            padding: 0.5rem 0;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        
+        .mobile-bottom-nav .nav-items {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+        }
+        
+        .mobile-bottom-nav .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 0.5rem;
+            text-decoration: none;
+            color: #718096;
+            transition: all 0.3s;
+        }
+        
+        .mobile-bottom-nav .nav-item.active {
+            color: #667eea;
+        }
+        
+        .mobile-bottom-nav .nav-item i {
+            font-size: 1.5rem;
+            margin-bottom: 0.25rem;
+        }
+        
+        .mobile-bottom-nav .nav-item span {
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        
+
+        /* Badge عدد الرسائل */
+        .nav-msg-wrap {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .nav-badge {
+            position: absolute;
+            top: -6px;
+            right: -10px;
+            background: #e53e3e;
+            color: white;
+            border-radius: 50%;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.65rem;
+            font-weight: 800;
+            border: 2px solid white;
+            box-shadow: 0 2px 6px rgba(229,62,62,0.5);
+            animation: badgePop 0.3s cubic-bezier(0.34,1.56,0.64,1);
+            z-index: 10;
+        }
+        @keyframes badgePop {
+            0% { transform: scale(0); }
+            100% { transform: scale(1); }
+        }
+
+        /* إخفاء شريط التنقل العلوي على الموبايل */
+        @media (max-width: 768px) {
+            .navbar .nav-links {
+                display: none;
+            }
+            
+            .mobile-bottom-nav {
+                display: block;
+            }
+            
+            body {
+                padding-bottom: 70px;
+            }
+            
+            .hero {
+                padding: 2rem 0;
+            }
+            
+            .hero h1 {
+                font-size: 2rem;
+            }
+            
+            .products-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 1rem;
+            }
+            
+            .product-card {
+                padding: 0.75rem;
+            }
+            
+            .category-card {
+                padding: 1rem;
+            }
+        }
+        
+        /* زر الإضافة السريعة */
+        .fab-button {
+            position: fixed;
+            bottom: 80px;
+            left: 20px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+            text-decoration: none;
+            z-index: 999;
+            transition: all 0.3s;
+        }
+        
+        .fab-button:hover {
+            transform: scale(1.1);
+        }
+        
+        @media (min-width: 769px) {
+            .fab-button {
+                display: none;
+            }
+        }
+        
+        /* تحسين البحث للموبايل */
+        @media (max-width: 768px) {
+            .nav-search {
+                width: 100%;
+                margin: 1rem;
+            }
+            
+            .nav-search input {
+                width: 100%;
+            }
+        }
+        
+        /* Install prompt */
+        .install-prompt {
+            display: none;
+            position: fixed;
+            bottom: 80px;
+            left: 1rem;
+            right: 1rem;
+            background: white;
+            padding: 1rem;
+            border-radius: 15px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            z-index: 1001;
+            animation: slideUp 0.3s ease;
+        }
+        
+        @keyframes slideUp {
+            from {
+                transform: translateY(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        
+        .install-prompt-content {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .install-prompt-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+        }
+        
+        .install-prompt-text h3 {
+            margin: 0 0 0.25rem 0;
+            font-size: 1rem;
+        }
+        
+        .install-prompt-text p {
+            margin: 0;
+            font-size: 0.85rem;
+            color: #718096;
+        }
+        
+        .install-prompt-buttons {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+        
+        .install-prompt-buttons button {
+            flex: 1;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: 'Cairo', sans-serif;
+        }
+        
+        .install-prompt-buttons .btn-install {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .install-prompt-buttons .btn-dismiss {
+            background: #f7fafc;
+            color: #718096;
+        }
+    </style>
+
+    <style id="bottom-sheet-styles">
+    /* ===== بطاقة المنتج الجديدة ===== */
+    .product-card {
+        cursor: pointer;
+        border-radius: 16px !important;
+        overflow: hidden;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.10) !important;
+        background: #fff !important;
+        transition: transform 0.18s, box-shadow 0.18s;
+        border: 1.5px solid #ececec !important;
+        position: relative;
+    }
+    .product-card:active { transform: scale(0.97); }
+    .product-image {
+        position: relative;
+        height: 210px;
+        overflow: hidden;
+        border-radius: 0 !important;
+    }
+    .product-image img {
+        width: 100%; height: 100%; object-fit: cover;
+        display: block;
+        transition: transform 0.4s;
+    }
+    .card-location-badge {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background: rgba(255,255,255,0.93);
+        color: #444;
+        font-size: 0.78rem;
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 20px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        backdrop-filter: blur(6px);
+        box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    .card-location-badge i { color: #667eea; font-size: 0.75rem; }
+    .product-status {
+        position: absolute !important;
+        bottom: 10px !important;
+        right: 10px !important;
+        top: auto !important;
+        font-size: 0.78rem !important;
+        padding: 4px 12px !important;
+        border-radius: 20px !important;
+    }
+    .product-info-minimal {
+        padding: 12px 14px 14px;
+    }
+    .card-price-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 4px;
+    }
+    .card-price {
+        font-size: 1.25rem;
+        font-weight: 900;
+        color: #222;
+        letter-spacing: -0.5px;
+    }
+    .card-condition {
+        font-size: 0.75rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        color: white;
+        padding: 3px 10px;
+        border-radius: 20px;
+    }
+    .card-title {
+        font-size: 0.92rem;
+        color: #444;
+        font-weight: 600;
+        margin-bottom: 8px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .card-meta-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.8rem;
+        color: #aaa;
+    }
+    .card-time { display: flex; align-items: center; gap: 4px; }
+    .card-view-btn {
+        color: #667eea;
+        font-weight: 700;
+        font-size: 0.82rem;
+        display: flex;
+        align-items: center;
+        gap: 3px;
+    }
+
+    /* ===== Bottom Sheet ===== */
+    .sheet-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.45);
+        z-index: 9998;
+        backdrop-filter: blur(2px);
+    }
+    .sheet-overlay.active { display: block; }
+    .product-bottom-sheet {
+        position: fixed;
+        bottom: -100%;
+        left: 0; right: 0;
+        background: #fff;
+        border-radius: 24px 24px 0 0;
+        z-index: 9999;
+        transition: bottom 0.38s cubic-bezier(0.32, 0.72, 0, 1);
+        box-shadow: 0 -8px 40px rgba(0,0,0,0.18);
+        max-height: 88vh;
+        overflow-y: auto;
+    }
+    .product-bottom-sheet.active { bottom: 0; }
+    .sheet-handle {
+        width: 44px; height: 5px;
+        background: #ddd;
+        border-radius: 10px;
+        margin: 12px auto 0;
+    }
+    .sheet-content { padding: 16px 18px 32px; }
+    .sheet-header {
+        display: flex;
+        gap: 14px;
+        align-items: flex-start;
+        margin-bottom: 14px;
+    }
+    .sheet-img {
+        width: 90px; height: 90px;
+        object-fit: cover;
+        border-radius: 14px;
+        flex-shrink: 0;
+        border: 2px solid #f0f0f0;
+    }
+    .sheet-header-info { flex: 1; }
+    .sheet-price {
+        font-size: 1.5rem;
+        font-weight: 900;
+        color: #222;
+        margin-bottom: 4px;
+    }
+    .sheet-title {
+        font-size: 1rem;
+        font-weight: 700;
+        color: #444;
+        line-height: 1.4;
+    }
+    .sheet-badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 14px;
+    }
+    .sheet-badge {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 0.82rem;
+        font-weight: 700;
+        padding: 5px 12px;
+        border-radius: 20px;
+    }
+    .badge-location { background: #f0f4ff; color: #667eea; }
+    .badge-cond { background: #fff0f6; color: #f5576c; }
+    .badge-status-s { background: #f0fff8; color: #11998e; }
+    .sheet-desc-box {
+        background: #f8f9fa;
+        border-radius: 14px;
+        padding: 12px 14px;
+        margin-bottom: 12px;
+    }
+    .sheet-desc-label {
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: #667eea;
+        margin-bottom: 6px;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+    .sheet-desc {
+        font-size: 0.9rem;
+        color: #555;
+        line-height: 1.6;
+    }
+    .sheet-date {
+        font-size: 0.8rem;
+        color: #aaa;
+        margin-bottom: 16px;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+    .sheet-actions { display: flex; gap: 10px; }
+    .sheet-btn-full {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 14px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 14px;
+        font-weight: 800;
+        font-size: 1rem;
+        text-decoration: none;
+        box-shadow: 0 6px 20px rgba(102,126,234,0.35);
+    }
+    </style>
+
+</head>
+<body>
+    <!-- شريط التنقل العلوي -->
+    <nav class="navbar">
+        <div class="container">
+            <a href="/" class="nav-brand">
+                <i class="fas fa-store"></i>
+                <span>VELMORA</span>
+            </a>
+            
+            <div class="nav-search">
+                <form action="/search" method="GET">
+                    <input type="text" name="q" placeholder="ابحث عن أي شيء...">
+                    <button type="submit"><i class="fas fa-search"></i></button>
+                </form>
+            </div>
+            
+            <div class="nav-links">
+                <a href="/" class="active"><i class="fas fa-home"></i> الرئيسية</a>
+                {% if current_user %}
+                <a href="/add-product"><i class="fas fa-plus-circle"></i> إضافة إعلان</a>
+                <a href="/my-products"><i class="fas fa-box"></i> منتجاتي</a>
+                <a href="/messages" style="position: relative;">
+                    <i class="fas fa-envelope"></i> الرسائل
+                    {% if unread_count > 0 %}
+                    <span style="position: absolute; top: -8px; right: -8px; background: #e53e3e; color: white; border-radius: 50%; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 700;">{{ unread_count }}</span>
+                    {% endif %}
+                </a>
+                <a href="/profile"><i class="fas fa-user-circle"></i> {{ current_user.username }}</a>
+                <a href="/logout"><i class="fas fa-sign-out-alt"></i> خروج</a>
+                {% else %}
+                <a href="/add-product"><i class="fas fa-plus-circle"></i> إضافة إعلان</a>
+                <a href="/login"><i class="fas fa-user"></i> تسجيل الدخول</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div style="max-width: 1200px; margin: 1rem auto; padding: 0 20px;">
+            {% for category, message in messages %}
+            <div style="padding: 1rem 1.5rem; border-radius: 10px; margin-bottom: 1rem; font-weight: 600; {% if category == 'success' %}background: #d4edda; color: #155724; border: 1px solid #c3e6cb;{% else %}background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb;{% endif %}">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container">
+            <h1>اشتر وبع بسهولة</h1>
+            <p>منصة آمنة للبيع والشراء بين الأفراد</p>
+            
+            <!-- زر تثبيت التطبيق -->
+            <div class="install-app-banner" id="installAppBanner" style="display: none;">
+                <div style="display: flex; align-items: center; gap: 1rem; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 1rem 1.5rem; border-radius: 15px; color: white; margin-top: 1.5rem; box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);">
+                    <i class="fas fa-mobile-alt" style="font-size: 2rem;"></i>
+                    <div style="flex: 1;">
+                        <h3 style="margin: 0 0 0.25rem 0; font-size: 1.1rem;">ثبّت تطبيق VELMORA</h3>
+                        <p style="margin: 0; font-size: 0.9rem; opacity: 0.9;">احصل على تجربة أفضل وأسرع</p>
+                    </div>
+                    <button onclick="installApp()" style="background: white; color: #667eea; border: none; padding: 0.75rem 1.5rem; border-radius: 10px; font-weight: 700; cursor: pointer; font-family: 'Cairo', sans-serif;">
+                        تثبيت
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- الفئات -->
+    <section class="categories-section">
+        <div class="container">
+            <h2>تصفح حسب الفئة</h2>
+            <div class="categories-grid">
+                {% for category in categories %}
+                <a href="/category/{{ category.id }}" class="category-card">
+                    <div class="category-icon">
+                        <i class="fas fa-{{ category.icon }}"></i>
+                    </div>
+                    <h3>{{ category.name_ar }}</h3>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <!-- المنتجات -->
+    <section class="products-section">
+        <div class="container">
+            <h2>أحدث الإعلانات</h2>
+            
+            {% if products %}
+            <div class="products-grid">
+                {% for product in products %}
+                <div class="product-card" onclick="openProductSheet({{ product.id }}, '{{ product.title|replace("'", "\'") }}', '{{ "{:,.0f}".format(product.price) }} {{ product.get_currency_symbol() }}', '{{ product.location }}', '{{ product.condition }}', '{{ product.status }}', '{{ product.description[:120]|replace("'", "\'") }}', '{{ url_for("static", filename="uploads/" + product.get_first_image()) }}', '{{ product.created_at.strftime("%d/%m/%Y") }}')">
+                    <div class="product-image">
+                        <img src="{{ url_for('static', filename='uploads/' + product.get_first_image()) }}" 
+                             alt="{{ product.title }}"
+                             onerror="this.src='{{ url_for('static', filename='images/no-image.png') }}'">
+                        {% if product.location %}
+                        <span class="card-location-badge"><i class="fas fa-map-marker-alt"></i> {{ product.location }}</span>
+                        {% endif %}
+                        <span class="product-status {{ product.status }}">{{ product.status }}</span>
+                    </div>
+                    <div class="product-info-minimal">
+                        <div class="card-price-row">
+                            <span class="card-price">{{ "{:,.0f}".format(product.price) }} {{ product.get_currency_symbol() }}</span>
+                            <span class="card-condition">{{ product.condition }}</span>
+                        </div>
+                        <div class="card-title">{{ product.title }}</div>
+                        <div class="card-meta-row">
+                            <span class="card-time"><i class="fas fa-clock"></i> منذ {{ product.created_at.strftime('%d/%m') }}</span>
+                            <span class="card-view-btn">التفاصيل <i class="fas fa-chevron-left"></i></span>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="no-products">
+                <i class="fas fa-box-open"></i>
+                <p>لا توجد منتجات حالياً</p>
+                <a href="/add-product">كن أول من يضيف إعلان!</a>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- زر الإضافة السريعة (موبايل فقط) -->
+    {% if current_user %}
+    <a href="/add-product" class="fab-button">
+        <i class="fas fa-plus"></i>
+    </a>
+    {% endif %}
+
+    <!-- شريط التنقل السفلي (موبايل فقط) -->
+    <nav class="mobile-bottom-nav">
+        <div class="nav-items">
+            <a href="/" class="nav-item active">
+                <i class="fas fa-home"></i>
+                <span>الرئيسية</span>
+            </a>
+            <a href="/search" class="nav-item">
+                <i class="fas fa-search"></i>
+                <span>بحث</span>
+            </a>
+            {% if current_user %}
+            <a href="/add-product" class="nav-item">
+                <i class="fas fa-plus-circle"></i>
+                <span>إضافة</span>
+            </a>
+            <a href="/messages" class="nav-item">
+                <div class="nav-msg-wrap">
+                    <i class="fas fa-envelope"></i>
+                    {% if unread_count > 0 %}
+                    <span class="nav-badge">{{ unread_count if unread_count <= 99 else '99+' }}</span>
+                    {% endif %}
+                </div>
+                <span>رسائل</span>
+            </a>
+            <a href="/profile" class="nav-item">
+                <i class="fas fa-user"></i>
+                <span>حسابي</span>
+            </a>
+            {% else %}
+            <a href="/login" class="nav-item">
+                <i class="fas fa-user"></i>
+                <span>دخول</span>
+            </a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <!-- Install Prompt -->
+    <div class="install-prompt" id="installPrompt">
+        <div class="install-prompt-content">
+            <div class="install-prompt-icon">
+                <i class="fas fa-mobile-alt"></i>
+            </div>
+            <div class="install-prompt-text">
+                <h3>ثبّت التطبيق</h3>
+                <p>احصل على تجربة أفضل مع التطبيق!</p>
+            </div>
+        </div>
+        <div class="install-prompt-buttons">
+            <button class="btn-install" id="installButton">تثبيت</button>
+            <button class="btn-dismiss" id="dismissButton">لاحقاً</button>
+        </div>
+    </div>
+
+    <!-- الفوتر -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3>VELMORA</h3>
+                    <p>منصة للبيع والشراء بين الأفراد</p>
+                </div>
+                
+                <div class="footer-section">
+                    <h3>تواصل معنا</h3>
+                    <p><i class="fas fa-phone"></i> 0557907630</p>
+                    <p><i class="fas fa-envelope"></i> islem.ib2008@gmail.com</p>
+                </div>
+            </div>
+            
+            <div class="footer-bottom">
+                <p>&copy; 2024 VELMORA. جميع الحقوق محفوظة.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // تسجيل Service Worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/static/service-worker.js')
+                    .then(registration => {
+                        console.log('✅ Service Worker مسجل:', registration.scope);
+                    })
+                    .catch(error => {
+                        console.log('❌ فشل تسجيل Service Worker:', error);
+                    });
+            });
+        }
+
+        // PWA Install Prompt
+        let deferredPrompt;
+        const installAppBanner = document.getElementById('installAppBanner');
+        
+        // إخفاء البانر إذا كان التطبيق مثبتاً مسبقاً
+        if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
+            if (installAppBanner) {
+                installAppBanner.style.display = 'none';
+            }
+        }
+        
+        // إظهار بانر التثبيت المخصص
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            
+            // إظهار البانر المخصص
+            if (installAppBanner) {
+                installAppBanner.style.display = 'block';
+            }
+            
+            // إخفاء البانر القديم إن وجد
+            const oldPrompt = document.getElementById('installPrompt');
+            if (oldPrompt) oldPrompt.style.display = 'none';
+        });
+
+        // وظيفة التثبيت
+        function installApp() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((choiceResult) => {
+                    if (choiceResult.outcome === 'accepted') {
+                        console.log('✅ تم قبول التثبيت');
+                        // إخفاء البانر بعد التثبيت
+                        if (installAppBanner) {
+                            installAppBanner.style.display = 'none';
+                        }
+                        // حفظ في localStorage أن التطبيق تم تثبيته
+                        localStorage.setItem('appInstalled', 'true');
+                    }
+                    deferredPrompt = null;
+                });
+            }
+        }
+        
+        // إخفاء البانر إذا تم التثبيت مسبقاً
+        if (localStorage.getItem('appInstalled') === 'true') {
+            if (installAppBanner) {
+                installAppBanner.style.display = 'none';
+            }
+        }
+        
+        // عند تثبيت التطبيق
+        window.addEventListener('appinstalled', () => {
+            console.log('✅ تم تثبيت التطبيق');
+            if (installAppBanner) {
+                installAppBanner.style.display = 'none';
+            }
+            localStorage.setItem('appInstalled', 'true');
+        });
+
+        const installButton = document.getElementById('installButton');
+        const dismissButton = document.getElementById('dismissButton');
+
+        if (installButton) {
+            installButton.addEventListener('click', installApp);
+        }
+
+        if (dismissButton) {
+            dismissButton.addEventListener('click', () => {
+                const installPrompt = document.getElementById('installPrompt');
+                if (installPrompt) installPrompt.style.display = 'none';
+            });
+        }
+
+        // تفعيل الـ nav item النشط
+        const currentPath = window.location.pathname;
+        document.querySelectorAll('.mobile-bottom-nav .nav-item').forEach(item => {
+            if (item.getAttribute('href') === currentPath) {
+                item.classList.add('active');
+            } else {
+                item.classList.remove('active');
+            }
+        });
+    </script>
+
+    <!-- Bottom Sheet للتفاصيل -->
+    <div class="sheet-overlay" id="sheetOverlay" onclick="closeProductSheet()"></div>
+    <div class="product-bottom-sheet" id="productSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content">
+            <div class="sheet-header">
+                <img id="sheetImg" src="" alt="" class="sheet-img">
+                <div class="sheet-header-info">
+                    <div class="sheet-price" id="sheetPrice"></div>
+                    <div class="sheet-title" id="sheetTitle"></div>
+                </div>
+            </div>
+            <div class="sheet-badges">
+                <span class="sheet-badge badge-location"><i class="fas fa-map-marker-alt"></i> <span id="sheetLocation"></span></span>
+                <span class="sheet-badge badge-cond"><i class="fas fa-tag"></i> <span id="sheetCondition"></span></span>
+                <span class="sheet-badge badge-status-s"><i class="fas fa-check-circle"></i> <span id="sheetStatus"></span></span>
+            </div>
+            <div class="sheet-desc-box">
+                <div class="sheet-desc-label"><i class="fas fa-align-right"></i> الوصف</div>
+                <div class="sheet-desc" id="sheetDesc"></div>
+            </div>
+            <div class="sheet-date"><i class="fas fa-calendar"></i> تاريخ النشر: <span id="sheetDate"></span></div>
+            <div class="sheet-actions">
+                <a id="sheetLink" href="#" class="sheet-btn-full"><i class="fas fa-eye"></i> عرض الإعلان كاملاً</a>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+    function openProductSheet(id, title, price, location, condition, status, desc, imgSrc, date) {
+        document.getElementById('sheetImg').src = imgSrc;
+        document.getElementById('sheetPrice').textContent = price;
+        document.getElementById('sheetTitle').textContent = title;
+        document.getElementById('sheetLocation').textContent = location || 'غير محدد';
+        document.getElementById('sheetCondition').textContent = condition;
+        document.getElementById('sheetStatus').textContent = status;
+        document.getElementById('sheetDesc').textContent = desc + '...';
+        document.getElementById('sheetDate').textContent = date;
+        document.getElementById('sheetLink').href = '/product/' + id;
+        document.getElementById('sheetOverlay').classList.add('active');
+        document.getElementById('productSheet').classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+    function closeProductSheet() {
+        document.getElementById('sheetOverlay').classList.remove('active');
+        document.getElementById('productSheet').classList.remove('active');
+        document.body.style.overflow = '';
+    }
+    // swipe down to close
+    let startY = 0;
+    document.getElementById('productSheet').addEventListener('touchstart', e => startY = e.touches[0].clientY);
+    document.getElementById('productSheet').addEventListener('touchend', e => {
+        if (e.changedTouches[0].clientY - startY > 80) closeProductSheet();
+    });
+    </script>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
